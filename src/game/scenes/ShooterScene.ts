@@ -15,6 +15,7 @@ import {
   recordHit,
 } from '../progress'
 import { sfx } from '../sfx'
+import type { RushMicroInput } from '../rush/types'
 import type { GameResult, VocabWord } from '../../types'
 
 export const SHOOTER_SCENE_KEY = 'ShooterScene'
@@ -31,6 +32,7 @@ const BASE_SPEED = 130
 const SPEED_STEP = 15
 const MAX_SPEED = 340
 const MAX_LIVES = 3
+const MIN_WORDS = 4
 const MAX_WAVE = 4
 const LANES = [90, 210, 330, 450]
 
@@ -84,13 +86,21 @@ export class ShooterScene extends Phaser.Scene {
   private promptLabel!: Phaser.GameObjects.Text
   private promptValue!: Phaser.GameObjects.Text
   private speakButton!: Phaser.GameObjects.Container
+  private rush: RushMicroInput | null = null
+  private rushStarted = false
+  private rushResolved = false
+  private rushFallSpeed = 0
 
   constructor() {
     super({ key: SHOOTER_SCENE_KEY })
   }
 
+  init(data?: Partial<RushMicroInput> & { mode?: string }) {
+    this.rush = data && data.mode === 'rush' ? (data as RushMicroInput) : null
+  }
+
   create() {
-    this.pool = getSeenWords()
+    this.pool = this.rush ? this.rush.words : getSeenWords()
     this.enemies = []
     this.lives = MAX_LIVES
     this.score = 0
@@ -107,6 +117,9 @@ export class ShooterScene extends Phaser.Scene {
     this.target = null
     this.speechReady = false
     this.toast = null
+    this.rushStarted = false
+    this.rushResolved = false
+    this.rushFallSpeed = 0
 
     this.buildBackground()
 
@@ -114,7 +127,14 @@ export class ShooterScene extends Phaser.Scene {
       stopSpeaking()
     })
 
-    if (this.pool.length === 0) {
+    if (this.rush) {
+      this.buildPrompt()
+      this.buildDangerLine()
+      this.startRushWave()
+      return
+    }
+
+    if (this.pool.length < MIN_WORDS) {
       this.buildLockedOverlay()
       return
     }
@@ -126,6 +146,10 @@ export class ShooterScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    if (this.rush) {
+      this.updateRush(time, delta)
+      return
+    }
     if (this.ended || !this.roundActive) {
       return
     }
@@ -345,12 +369,24 @@ export class ShooterScene extends Phaser.Scene {
   }
 
   private buildLockedOverlay() {
+    const missing = Math.max(0, MIN_WORDS - this.pool.length)
+    const titleText =
+      this.pool.length === 0
+        ? '🔒 Sin palabras todavía'
+        : missing === 1
+          ? '🔒 Te falta 1 palabra'
+          : `🔒 Te faltan ${missing} palabras`
+    const messageText =
+      this.pool.length === 0
+        ? `Necesitas ${MIN_WORDS} palabras vistas para jugar. Descúbrelas en Cocina exprés.`
+        : `El shooter se desbloquea con ${MIN_WORDS} palabras vistas. Llevas ${this.pool.length} y te ${missing === 1 ? 'falta 1' : `faltan ${missing}`}. Sigue jugando a Cocina exprés.`
+
     const overlay = this.add.container(0, 0).setDepth(1000)
     const bg = this.add.rectangle(270, HEIGHT / 2, WIDTH, HEIGHT, 0x070b14, 0.97)
     bg.setInteractive()
 
     const title = this.add
-      .text(270, 290, '🔒 Sin palabras todavía', {
+      .text(270, 290, titleText, {
         fontFamily: FONT,
         fontSize: '36px',
         fontStyle: 'bold',
@@ -361,18 +397,13 @@ export class ShooterScene extends Phaser.Scene {
       .setOrigin(0.5)
 
     const message = this.add
-      .text(
-        270,
-        390,
-        'Primero descubre ingredientes en Cocina exprés. Las palabras que veas allí aparecerán aquí.',
-        {
-          fontFamily: FONT,
-          fontSize: '21px',
-          color: '#cbd5e1',
-          align: 'center',
-          wordWrap: { width: 420 },
-        },
-      )
+      .text(270, 400, messageText, {
+        fontFamily: FONT,
+        fontSize: '21px',
+        color: '#cbd5e1',
+        align: 'center',
+        wordWrap: { width: 420 },
+      })
       .setOrigin(0.5)
 
     const buttonBg = this.add.rectangle(270, 560, 320, 74, 0x6366f1)
@@ -403,6 +434,105 @@ export class ShooterScene extends Phaser.Scene {
       return 'Sin voz instalada: verás la palabra escrita. Puedes jugar igual.'
     }
     return 'El sonido se activa con este toque.'
+  }
+
+  private updateRush(time: number, delta: number) {
+    if (this.ended || this.rushResolved || !this.roundActive) {
+      return
+    }
+
+    const dt = Math.min(delta, 50) / 1000
+
+    for (const enemy of [...this.enemies]) {
+      enemy.container.y += this.rushFallSpeed * dt
+      enemy.container.x =
+        enemy.baseX + Math.sin(time * 0.003 + enemy.phase) * 9
+      enemy.container.rotation =
+        Math.sin(time * 0.003 + enemy.phase) * 0.06
+
+      if (enemy.container.y >= DANGER_Y) {
+        if (enemy.isTarget) {
+          this.finishRush(false)
+          return
+        }
+        this.removeEnemy(enemy)
+      }
+    }
+  }
+
+  private startRushWave() {
+    if (!this.rush || this.pool.length === 0) {
+      this.finishRush(false)
+      return
+    }
+
+    const target = pickWeightedWord(this.pool) ?? this.pool[0]
+    this.target = target
+
+    const waveSize = Math.min(MAX_WAVE, this.pool.length)
+    const others = shuffle(
+      this.pool.filter((word) => word.id !== target.id),
+    ).slice(0, waveSize - 1)
+    const entries: { word: VocabWord; isTarget: boolean }[] = [
+      { word: target, isTarget: true },
+      ...others.map((word) => ({ word, isTarget: false })),
+    ]
+    const shuffled = shuffle(entries)
+    const lanes = shuffle([...LANES]).slice(0, shuffled.length)
+    const startY = 260
+    this.rushFallSpeed =
+      (DANGER_Y - startY) / Math.max(1, this.rush.durationMs / 1000)
+
+    shuffled.forEach((entry, index) => {
+      this.spawnEnemy(entry.word, entry.isTarget, lanes[index], startY, true)
+    })
+
+    this.updatePrompt()
+    this.roundActive = false
+    this.speakRushTarget()
+  }
+
+  private speakRushTarget() {
+    if (!this.rush || !this.target) {
+      return
+    }
+
+    const start = () => this.notifyRushStarted()
+
+    if (!hasSpeechVoices()) {
+      start()
+      return
+    }
+
+    speakEnglish(this.target.english, { onStart: start })
+    this.time.delayedCall(750, start)
+  }
+
+  private notifyRushStarted() {
+    if (!this.rush || this.rushStarted || this.rushResolved) {
+      return
+    }
+    this.rushStarted = true
+    this.roundActive = true
+
+    gameEvents.emit(GameEvent.MicroStarted, {
+      round: this.rush.round,
+      wordIds: this.target ? [this.target.id] : [],
+    })
+  }
+
+  private finishRush(won: boolean) {
+    if (!this.rush || this.rushResolved) {
+      return
+    }
+    this.rushResolved = true
+    this.roundActive = false
+
+    gameEvents.emit(GameEvent.MicroResult, {
+      won,
+      round: this.rush.round,
+      wordIds: this.target ? [this.target.id] : [],
+    })
   }
 
   private startGame(overlay: Phaser.GameObjects.Container) {
@@ -491,6 +621,7 @@ export class ShooterScene extends Phaser.Scene {
     isTarget: boolean,
     x: number,
     y: number,
+    instant = false,
   ) {
     const container = this.add.container(x, y).setDepth(10)
     const glow = this.add.circle(0, 0, 44, 0x1e293b, 0.7)
@@ -520,6 +651,12 @@ export class ShooterScene extends Phaser.Scene {
     container.on('pointerdown', () => this.handleEnemyTap(enemy))
     this.enemies.push(enemy)
 
+    if (instant) {
+      container.setScale(1)
+      container.setAlpha(1)
+      return
+    }
+
     container.setScale(0.3)
     container.setAlpha(0)
     this.tweens.add({
@@ -535,6 +672,19 @@ export class ShooterScene extends Phaser.Scene {
     if (this.ended || !this.roundActive) {
       return
     }
+
+    if (this.rush) {
+      if (enemy.isTarget) {
+        sfx.explosion()
+        this.finishRush(true)
+      } else {
+        sfx.error()
+        this.showWrongEffect(enemy.container.x, enemy.container.y)
+        this.finishRush(false)
+      }
+      return
+    }
+
     if (enemy.isTarget) {
       this.targetHit(enemy)
     } else {
@@ -579,26 +729,38 @@ export class ShooterScene extends Phaser.Scene {
   }
 
   private wrongTap(enemy: Enemy) {
+    if (!this.roundActive) {
+      return
+    }
+    this.roundActive = false
+
     if (this.target) {
       recordError(this.target.id)
       this.sessionErrors.add(this.target.id)
     }
 
-    const hadCombo = this.combo
+    this.lives -= 1
+    this.misses += 1
     this.combo = 0
+
     sfx.error()
-    this.cameras.main.shake(170, 0.006)
+    this.cameras.main.shake(240, 0.009)
     this.showWrongEffect(enemy.container.x, enemy.container.y)
-    this.tweens.add({
-      targets: enemy.container,
-      scale: 0.85,
-      duration: 70,
-      yoyo: true,
-    })
-    if (hadCombo >= 2) {
-      this.showToast('Combo perdido 💔', '#b91c1c')
-    }
+
+    const target = this.target
+    const message = target
+      ? `¡Era ${target.english}! (${target.spanish}) −1 vida 💔`
+      : '¡Emoji equivocado! −1 vida 💔'
+    this.showToast(message, '#b91c1c')
+
+    this.clearEnemies(true)
     this.updateHud()
+
+    if (this.lives <= 0) {
+      this.time.delayedCall(750, () => this.endGame())
+      return
+    }
+    this.time.delayedCall(750, () => this.startRound())
   }
 
   private targetEscaped(enemy: Enemy) {

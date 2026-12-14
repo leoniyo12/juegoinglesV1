@@ -2,6 +2,10 @@ let pendingSpeech: number | null = null
 let cachedVoices: SpeechSynthesisVoice[] = []
 let voicesBound = false
 
+export interface SpeakOptions {
+  onStart?: () => void
+}
+
 function getSynth(): SpeechSynthesis | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return null
@@ -51,14 +55,19 @@ export function hasSpeechVoices(): boolean {
 
 export function unlockSpeech(): void {
   const synth = getSynth()
-  if (!synth) {
+  const Utterance = getUtterance()
+  if (!synth || !Utterance) {
     return
   }
   refreshVoices(synth)
   synth.resume()
+
+  const utterance = new Utterance(' ')
+  utterance.volume = 0
+  synth.speak(utterance)
 }
 
-export function speakEnglish(text: string): void {
+export function speakEnglish(text: string, options: SpeakOptions = {}): void {
   const synth = getSynth()
   const Utterance = getUtterance()
   if (!synth || !Utterance) {
@@ -77,6 +86,7 @@ export function speakEnglish(text: string): void {
     utterance.lang = 'en-US'
     utterance.rate = 0.9
     utterance.pitch = 1.05
+    utterance.onstart = () => options.onStart?.()
 
     const voice = pickEnglishVoice()
     if (voice) {

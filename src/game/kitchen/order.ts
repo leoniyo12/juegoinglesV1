@@ -77,3 +77,22 @@ export function buildOrder(round: number): KitchenOrder {
 
   return { items, english: formatOrder(items) }
 }
+
+export function buildRushOrder(words: VocabWord[]): KitchenOrder {
+  const distinctCount = words.length >= 2 && Math.random() < 0.5 ? 2 : 1
+  const chosen = pickWeightedMany(words, distinctCount)
+  const items: OrderItem[] = chosen.map((word) => ({ word, quantity: 1 }))
+
+  if (items.length === 0) {
+    return { items, english: '' }
+  }
+
+  let remaining = 3 - items.length
+  while (remaining > 0) {
+    const item = items[Math.floor(Math.random() * items.length)]
+    item.quantity += 1
+    remaining -= 1
+  }
+
+  return { items, english: formatOrder(items) }
+}

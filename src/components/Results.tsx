@@ -2,6 +2,23 @@ import { sfx } from '../game/sfx'
 import type { MinigameMeta } from '../game/registry'
 import type { GameResult } from '../types'
 
+function getResultTitle(result: GameResult): string {
+  if (result.total <= 0) {
+    return 'Ronda completada'
+  }
+  const accuracy = Math.round((result.correct / result.total) * 100)
+  if (accuracy >= 90) {
+    return '¡Excelente!'
+  }
+  if (accuracy >= 70) {
+    return '¡Muy bien!'
+  }
+  if (accuracy >= 40) {
+    return '¡Buen intento!'
+  }
+  return '¡A seguir practicando!'
+}
+
 interface ResultsProps {
   minigame: MinigameMeta
   result: GameResult
@@ -46,7 +63,7 @@ export function Results({
         <div className="results-emoji" aria-hidden="true">
           {minigame.emoji}
         </div>
-        <h2 className="results-title">¡Bien hecho!</h2>
+        <h2 className="results-title">{getResultTitle(result)}</h2>
         <p className="results-subtitle">
           {result.message ?? `Terminaste ${minigame.title}.`}
         </p>

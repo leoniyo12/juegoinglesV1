@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser'
 import { MINIGAMES } from './registry'
 import { BootScene, INITIAL_SCENE_REGISTRY_KEY } from './scenes/BootScene'
+import { RushScene } from './scenes/RushScene'
 
 export const GAME_WIDTH = 540
 export const GAME_HEIGHT = 960
@@ -28,6 +29,10 @@ export function createGameConfig(
       width: GAME_WIDTH,
       height: GAME_HEIGHT,
     },
-    scene: [BootScene, ...MINIGAMES.map((minigame) => minigame.sceneClass)],
+    scene: [
+      BootScene,
+      RushScene,
+      ...MINIGAMES.map((minigame) => minigame.sceneClass),
+    ],
   }
 }

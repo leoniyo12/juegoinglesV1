@@ -8,7 +8,7 @@ import {
   unlockSpeech,
 } from '../speech'
 import { sfx } from '../sfx'
-import { buildOrder, kitchenIngredients } from '../kitchen/order'
+import { buildOrder, buildRushOrder, kitchenIngredients } from '../kitchen/order'
 import {
   getReviewWordsFor,
   hasSeenWord,
@@ -17,6 +17,7 @@ import {
   recordHit,
 } from '../progress'
 import type { KitchenOrder } from '../kitchen/order'
+import type { RushMicroInput } from '../rush/types'
 import type { GameResult, VocabWord } from '../../types'
 
 export const KITCHEN_SCENE_KEY = 'KitchenScene'
@@ -56,6 +57,33 @@ const TIMEOUT_REACTIONS = [
   'El cliente cuenta los minutos… y los granos de arroz. ⏳',
 ]
 
+type KitchenInputMode = 'drag' | 'tap'
+const INPUT_MODE_KEY = 'juegoingles:kitchen-input-mode'
+
+function loadInputMode(): KitchenInputMode {
+  if (typeof localStorage === 'undefined') {
+    return 'tap'
+  }
+  try {
+    return localStorage.getItem(INPUT_MODE_KEY) === 'drag' ? 'drag' : 'tap'
+  } catch {
+    return 'tap'
+  }
+}
+
+let currentInputMode: KitchenInputMode = loadInputMode()
+
+function saveInputMode(mode: KitchenInputMode): void {
+  if (typeof localStorage === 'undefined') {
+    return
+  }
+  try {
+    localStorage.setItem(INPUT_MODE_KEY, mode)
+  } catch {
+    return
+  }
+}
+
 interface TrayItem {
   id: string
   container: Phaser.GameObjects.Container
@@ -90,9 +118,18 @@ export class KitchenScene extends Phaser.Scene {
   private timerText!: Phaser.GameObjects.Text
   private customerText!: Phaser.GameObjects.Text
   private orderText!: Phaser.GameObjects.Text
+  private rush: RushMicroInput | null = null
+  private rushStarted = false
+  private rushResolved = false
+  private modeButtonBg!: Phaser.GameObjects.Rectangle
+  private modeButtonText!: Phaser.GameObjects.Text
 
   constructor() {
     super({ key: KITCHEN_SCENE_KEY })
+  }
+
+  init(data?: Partial<RushMicroInput> & { mode?: string }) {
+    this.rush = data && data.mode === 'rush' ? (data as RushMicroInput) : null
   }
 
   create() {
@@ -117,21 +154,33 @@ export class KitchenScene extends Phaser.Scene {
     this.plateItems = []
     this.hintContainer = null
     this.reactionToast = null
+    this.rushStarted = false
+    this.rushResolved = false
 
     this.buildBackground()
-    this.buildHud()
     this.buildCustomer()
     this.buildPlate()
     this.buildInput()
-    this.buildIntro()
+    this.buildInputModeToggle()
 
     this.events.once('shutdown', () => {
       stopSpeaking()
       this.hideHint()
     })
+
+    if (this.rush) {
+      this.startRushRound()
+      return
+    }
+
+    this.buildHud()
+    this.buildIntro()
   }
 
   update(time: number) {
+    if (this.rush) {
+      return
+    }
     if (this.ended || !this.roundActive) {
       return
     }
@@ -328,6 +377,52 @@ export class KitchenScene extends Phaser.Scene {
     )
   }
 
+  private buildInputModeToggle() {
+    this.modeButtonBg = this.add
+      .rectangle(460, 108, 150, 36, 0x1d2d4a)
+      .setStrokeStyle(2, 0x3b4d6b)
+      .setDepth(60)
+      .setInteractive({ useHandCursor: true })
+
+    this.modeButtonText = this.add
+      .text(460, 108, '', {
+        fontFamily: FONT,
+        fontSize: '17px',
+        fontStyle: 'bold',
+        color: '#e6edf7',
+      })
+      .setOrigin(0.5)
+      .setDepth(61)
+
+    this.modeButtonBg.on('pointerup', () => this.toggleInputMode())
+    this.updateModeButton()
+  }
+
+  private updateModeButton() {
+    this.modeButtonText.setText(
+      currentInputMode === 'drag' ? '🖱️ Arrastrar' : '👆 Apretar',
+    )
+    this.modeButtonBg.setFillStyle(
+      currentInputMode === 'drag' ? 0x1d2d4a : 0x4338ca,
+    )
+  }
+
+  private toggleInputMode() {
+    currentInputMode = currentInputMode === 'drag' ? 'tap' : 'drag'
+    saveInputMode(currentInputMode)
+
+    this.trayItems.forEach((item) => {
+      this.input.setDraggable(item.container, currentInputMode === 'drag')
+    })
+
+    this.updateModeButton()
+    sfx.click()
+    this.showToast(
+      currentInputMode === 'drag' ? 'Modo: arrastrar 🖱️' : 'Modo: apretar 👆',
+      '#1d4ed8',
+    )
+  }
+
   private buildIntro() {
     const overlay = this.add.container(0, 0).setDepth(1000)
     const bg = this.add.rectangle(270, HEIGHT / 2, WIDTH, HEIGHT, 0x070b14, 0.97)
@@ -400,6 +495,78 @@ export class KitchenScene extends Phaser.Scene {
     }
   }
 
+  private startRushRound() {
+    if (!this.rush) {
+      return
+    }
+
+    this.speechReady = true
+    this.order = buildRushOrder(this.rush.words)
+    this.required = new Map(
+      this.order.items.map((item) => [item.word.id, item.quantity] as const),
+    )
+    this.added = new Map()
+
+    this.clearTray()
+    this.clearPlate()
+    this.buildTray(this.order, this.rush.words)
+
+    const customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)]
+    this.customerText.setText(customer)
+    this.orderText
+      .setText(this.order.english)
+      .setColor('#0b1220')
+      .setFontSize(28)
+
+    this.roundActive = false
+    this.speakRushOrder()
+  }
+
+  private speakRushOrder() {
+    if (!this.rush || !this.order) {
+      return
+    }
+
+    const start = () => this.notifyRushStarted()
+
+    if (!hasSpeechVoices()) {
+      start()
+      return
+    }
+
+    speakEnglish(this.order.english, { onStart: start })
+    this.time.delayedCall(750, start)
+  }
+
+  private notifyRushStarted() {
+    if (!this.rush || this.rushStarted || this.rushResolved) {
+      return
+    }
+    this.rushStarted = true
+    this.roundActive = true
+
+    const wordIds = this.order?.items.map((item) => item.word.id) ?? []
+    gameEvents.emit(GameEvent.MicroStarted, {
+      round: this.rush.round,
+      wordIds,
+    })
+  }
+
+  private finishRush(won: boolean) {
+    if (!this.rush || this.rushResolved) {
+      return
+    }
+    this.rushResolved = true
+    this.roundActive = false
+
+    const wordIds = this.order?.items.map((item) => item.word.id) ?? []
+    gameEvents.emit(GameEvent.MicroResult, {
+      won,
+      round: this.rush.round,
+      wordIds,
+    })
+  }
+
   private startGame(overlay: Phaser.GameObjects.Container) {
     this.speechReady = true
     sfx.whoosh()
@@ -457,10 +624,13 @@ export class KitchenScene extends Phaser.Scene {
     this.speakOrder()
   }
 
-  private buildTray(order: KitchenOrder) {
+  private buildTray(
+    order: KitchenOrder,
+    pool: VocabWord[] = kitchenIngredients,
+  ) {
     const requiredIds = order.items.map((item) => item.word.id)
     const distractors = Phaser.Utils.Array.Shuffle(
-      kitchenIngredients.filter((word) => !requiredIds.includes(word.id)),
+      pool.filter((word) => !requiredIds.includes(word.id)),
     ).slice(0, 2)
 
     const trayWords = Phaser.Utils.Array.Shuffle([
@@ -511,7 +681,19 @@ export class KitchenScene extends Phaser.Scene {
     container.setData('ingredientId', word.id)
     container.setData('homeX', x)
     container.setData('homeY', y)
-    this.input.setDraggable(container)
+    this.input.setDraggable(container, currentInputMode === 'drag')
+    container.on('pointerup', () => {
+      if (currentInputMode !== 'tap') {
+        return
+      }
+      this.tweens.add({
+        targets: container,
+        scale: 1.15,
+        duration: 80,
+        yoyo: true,
+      })
+      this.handleDrop(word.id)
+    })
 
     this.trayItems.push({ id: word.id, container, badge })
   }
@@ -525,6 +707,11 @@ export class KitchenScene extends Phaser.Scene {
     const have = this.added.get(id) ?? 0
 
     if (need === 0 || have >= need) {
+      if (this.rush) {
+        sfx.error()
+        this.finishRush(false)
+        return
+      }
       this.registerMistake('wrong', id)
       return
     }
@@ -542,6 +729,11 @@ export class KitchenScene extends Phaser.Scene {
       (entry) => (this.added.get(entry.word.id) ?? 0) >= entry.quantity,
     )
     if (complete) {
+      if (this.rush) {
+        sfx.success()
+        this.finishRush(true)
+        return
+      }
       this.succeedOrder()
     }
   }
@@ -604,8 +796,10 @@ export class KitchenScene extends Phaser.Scene {
     this.mistakes += 1
 
     if (reason === 'wrong' && wrongId) {
-      recordError(wrongId)
-      this.sessionErrors.add(wrongId)
+      if (hasSeenWord(wrongId)) {
+        recordError(wrongId)
+        this.sessionErrors.add(wrongId)
+      }
     } else if (reason === 'timeout' && this.order) {
       this.order.items.forEach((item) => {
         const placed = this.added.get(item.word.id) ?? 0

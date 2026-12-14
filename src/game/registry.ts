@@ -1,5 +1,4 @@
 import * as Phaser from 'phaser'
-import { EMPTY_MINIGAME_ID, EMPTY_SCENE_KEY, EmptyScene } from './scenes/EmptyScene'
 import {
   KITCHEN_MINIGAME_ID,
   KITCHEN_SCENE_KEY,
@@ -10,6 +9,7 @@ import {
   SHOOTER_SCENE_KEY,
   ShooterScene,
 } from './scenes/ShooterScene'
+import type { RushMicroMeta } from './rush/types'
 
 export interface MinigameMeta {
   id: string
@@ -18,6 +18,7 @@ export interface MinigameMeta {
   description: string
   emoji: string
   sceneClass: typeof Phaser.Scene
+  rush?: RushMicroMeta
 }
 
 export const MINIGAMES: MinigameMeta[] = [
@@ -28,6 +29,7 @@ export const MINIGAMES: MinigameMeta[] = [
     description: 'Escucha el pedido en inglés y arrastra los ingredientes al plato.',
     emoji: '🍳',
     sceneClass: KitchenScene,
+    rush: { instruction: '¡Cocina!' },
   },
   {
     id: SHOOTER_MINIGAME_ID,
@@ -36,13 +38,6 @@ export const MINIGAMES: MinigameMeta[] = [
     description: 'Escucha la palabra y toca el emoji correcto. Combos y velocidad creciente.',
     emoji: '🎯',
     sceneClass: ShooterScene,
-  },
-  {
-    id: EMPTY_MINIGAME_ID,
-    sceneKey: EMPTY_SCENE_KEY,
-    title: 'Escena vacía',
-    description: 'Un lienzo de prueba listo para tu próximo minijuego.',
-    emoji: '🧪',
-    sceneClass: EmptyScene,
+    rush: { instruction: '¡Dispara!' },
   },
 ]

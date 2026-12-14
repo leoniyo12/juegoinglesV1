@@ -39,13 +39,12 @@ function App() {
     setScreen('game')
   }, [])
 
-  const playable = MINIGAMES.filter((entry) => entry.id !== 'empty')
   const currentIndex = minigame
-    ? playable.findIndex((entry) => entry.id === minigame.id)
+    ? MINIGAMES.findIndex((entry) => entry.id === minigame.id)
     : -1
   const nextMinigame =
-    playable.length > 0
-      ? playable[(currentIndex + 1) % playable.length]
+    MINIGAMES.length > 0
+      ? MINIGAMES[(currentIndex + 1) % MINIGAMES.length]
       : null
 
   const handleNext = useCallback(() => {

@@ -1,6 +1,8 @@
-import { vocabularyCount } from '../data/vocabulary'
+import { getSeenWords } from '../game/progress'
 import { MINIGAMES } from '../game/registry'
-import { sfx } from '../game/sfx'
+import { RUSH_MODE } from '../game/rush/mode'
+import { sfx, unlockSfx } from '../game/sfx'
+import { unlockSpeech } from '../game/speech'
 import type { MinigameMeta } from '../game/registry'
 
 interface MenuProps {
@@ -8,6 +10,15 @@ interface MenuProps {
 }
 
 export function Menu({ onStart }: MenuProps) {
+  const discovered = getSeenWords().length
+
+  const handleRush = () => {
+    unlockSpeech()
+    unlockSfx()
+    sfx.whoosh()
+    onStart(RUSH_MODE)
+  }
+
   return (
     <div className="screen menu-screen">
       <header className="menu-hero">
@@ -17,6 +28,25 @@ export function Menu({ onStart }: MenuProps) {
           Minijuegos rápidos para hispanohablantes que quieren aprender inglés.
         </p>
       </header>
+
+      <button type="button" className="rush-card" onClick={handleRush}>
+        <span className="rush-card-glow" aria-hidden="true" />
+        <span className="rush-card-emoji" aria-hidden="true">
+          ⚡
+        </span>
+        <span className="rush-card-body">
+          <span className="rush-card-title">
+            Modo Rush
+            <span className="rush-card-badge">NUEVO</span>
+          </span>
+          <span className="rush-card-desc">
+            Cocina y shooter encadenados. 3 vidas y velocidad creciente.
+          </span>
+        </span>
+        <span className="rush-card-arrow" aria-hidden="true">
+          ▶
+        </span>
+      </button>
 
       <section className="game-list" aria-label="Minijuegos">
         {MINIGAMES.map((minigame) => (
@@ -44,7 +74,7 @@ export function Menu({ onStart }: MenuProps) {
       </section>
 
       <footer className="menu-footer">
-        <span aria-hidden="true">📚</span> {vocabularyCount} palabras listas para jugar
+        <span aria-hidden="true">📚</span> {discovered} palabras descubiertas
       </footer>
     </div>
   )

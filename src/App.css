@@ -484,3 +484,111 @@
     transform: translateY(0);
   }
 }
+
+.rush-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 20px 18px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 55%, #ec4899 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 24px;
+  box-shadow: 0 18px 40px -18px rgba(239, 68, 68, 0.8);
+  animation: rush-pulse 2.4s ease-in-out infinite;
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
+}
+
+.rush-card:active {
+  transform: scale(0.985);
+}
+
+.rush-card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.rush-card-glow {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 30% 20%,
+    rgba(255, 255, 255, 0.45),
+    transparent 55%
+  );
+  animation: rush-shine 3s linear infinite;
+}
+
+.rush-card-emoji {
+  position: relative;
+  font-size: 44px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+
+.rush-card-body {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rush-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.rush-card-badge {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #b91c1c;
+  background: #fff;
+  border-radius: 999px;
+}
+
+.rush-card-desc {
+  font-size: 14px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.rush-card-arrow {
+  position: relative;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@keyframes rush-pulse {
+  0%,
+  100% {
+    box-shadow: 0 18px 40px -18px rgba(239, 68, 68, 0.8);
+  }
+  50% {
+    box-shadow: 0 22px 52px -16px rgba(236, 72, 153, 0.95);
+  }
+}
+
+@keyframes rush-shine {
+  from {
+    transform: translateX(-30%) rotate(0deg);
+  }
+  to {
+    transform: translateX(30%) rotate(360deg);
+  }
+}
