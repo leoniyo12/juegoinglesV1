@@ -11,6 +11,7 @@ export interface RushMicroInput {
 export interface RushMicroStarted {
   round: number
   wordIds?: string[]
+  phrase?: { english: string; spanish: string }
 }
 
 export interface RushMicroResult {

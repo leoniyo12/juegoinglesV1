@@ -52,9 +52,12 @@ function formatOrder(items: OrderItem[]): string {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1)
 }
 
-export function buildOrder(round: number): KitchenOrder {
+export function buildOrder(
+  round: number,
+  pool: VocabWord[] = kitchenIngredients,
+): KitchenOrder {
   const distinctCount = round <= 1 ? 1 : round <= 3 ? 2 : randomInt(2, 3)
-  const chosen = pickWeightedMany(kitchenIngredients, distinctCount)
+  const chosen = pickWeightedMany(pool, distinctCount)
 
   const items: OrderItem[] = chosen.map((word) => {
     const maxQuantity = distinctCount === 2 ? 3 : 2

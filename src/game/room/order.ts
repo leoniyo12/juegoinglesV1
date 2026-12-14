@@ -56,9 +56,12 @@ function build(object: VocabWord, preposition: RoomPreposition): RoomOrder {
   }
 }
 
-export function buildSoloRoomOrder(excludeId?: string): RoomOrder {
-  const object =
-    pickWeightedWord(roomObjects, excludeId) ?? roomObjects[0]
+export function buildSoloRoomOrder(
+  excludeId?: string,
+  pool: VocabWord[] = roomObjects,
+): RoomOrder {
+  const safePool = pool.length > 0 ? pool : roomObjects
+  const object = pickWeightedWord(safePool, excludeId) ?? safePool[0]
   return build(object, randomPreposition())
 }
 

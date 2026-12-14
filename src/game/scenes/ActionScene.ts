@@ -15,6 +15,10 @@ import {
   unlockSpeech,
 } from '../speech'
 import { sfx } from '../sfx'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
+import { ACTION_SPANISH } from '../tutor/spanish'
 import type { RushMicroInput } from '../rush/types'
 import type { GameResult, VocabWord } from '../../types'
 
@@ -76,6 +80,8 @@ export class ActionScene extends Phaser.Scene {
   private lastX = 0
   private lastY = 0
   private holdTimer: Phaser.Time.TimerEvent | null = null
+  private tutor!: TutorSession
+  private feedbackActive = false
 
   constructor() {
     super({ key: ACTION_SCENE_KEY })
@@ -102,6 +108,8 @@ export class ActionScene extends Phaser.Scene {
     this.soloToast = null
     this.pressing = false
     this.holdTimer = null
+    this.feedbackActive = false
+    this.tutor = new TutorSession(this, ACTION_MINIGAME_ID)
     this.resetGesture()
 
     this.buildBackground()
@@ -129,6 +137,7 @@ export class ActionScene extends Phaser.Scene {
 
     this.buildSoloHud()
     this.buildSoloIntro()
+    this.tutor.initSolo()
   }
 
   private buildBackground() {
@@ -212,7 +221,7 @@ export class ActionScene extends Phaser.Scene {
 
   private buildInput() {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (!this.roundActive || !this.action) {
+      if (!this.roundActive || !this.action || this.feedbackActive) {
         return
       }
       if (!Phaser.Geom.Rectangle.Contains(OBJECT_BOUNDS, pointer.x, pointer.y)) {
@@ -222,7 +231,7 @@ export class ActionScene extends Phaser.Scene {
     })
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (!this.pressing || !this.roundActive || !this.action) {
+      if (!this.pressing || !this.roundActive || !this.action || this.feedbackActive) {
         return
       }
       this.trackMove(pointer)
@@ -478,9 +487,15 @@ export class ActionScene extends Phaser.Scene {
       this.orderStarted = true
       this.roundActive = true
       if (this.rush) {
+        const title =
+          action.english.charAt(0).toUpperCase() + action.english.slice(1)
         gameEvents.emit(GameEvent.MicroStarted, {
           round: this.rush.round,
           wordIds: [action.id],
+          phrase: {
+            english: title,
+            spanish: ACTION_SPANISH[action.id] ?? action.spanish,
+          },
         })
       }
     }
@@ -500,6 +515,7 @@ export class ActionScene extends Phaser.Scene {
     this.soloServed += 1
     this.soloScore += 100
     recordHit(this.action.id)
+    this.tutor.notifyRoundCompleted()
     sfx.success()
     this.cameras.main.flash(130, 60, 200, 140)
     this.showSoloToast('¡Muy bien! +100', '#15803d')
@@ -520,9 +536,25 @@ export class ActionScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.006)
     this.showSoloToast('¡Ese no era el gesto! 💥', '#b91c1c')
     this.updateSoloHud()
+    const title =
+      this.action.english.charAt(0).toUpperCase() +
+      this.action.english.slice(1)
+    this.feedbackActive = true
+    this.pressing = false
+    this.holdTimer?.remove()
+    this.holdTimer = null
+    showCorrection(
+      this,
+      title,
+      ACTION_SPANISH[this.action.id] ?? this.action.spanish,
+      CORRECTION_MS,
+      () => {
+        this.feedbackActive = false
+      },
+    )
     if (this.soloLives <= 0) {
       this.roundActive = false
-      this.time.delayedCall(800, () => this.endSolo())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.endSolo())
     }
   }
 
@@ -532,6 +564,21 @@ export class ActionScene extends Phaser.Scene {
     }
     this.rushResolved = true
     this.roundActive = false
+    if (!won) {
+      const action = this.action
+      const title =
+        action.english.charAt(0).toUpperCase() + action.english.slice(1)
+      showRushFailure(
+        this,
+        {
+          english: title,
+          spanish: ACTION_SPANISH[action.id] ?? action.spanish,
+        },
+        this.rush.round,
+        [action.id],
+      )
+      return
+    }
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
@@ -651,7 +698,14 @@ export class ActionScene extends Phaser.Scene {
     if (this.soloEnded) {
       return
     }
-    const pool = vocabularyByPack.actions
+    this.tutor.prepareSoloRound(() => this.beginSoloAction())
+  }
+
+  private beginSoloAction() {
+    if (this.soloEnded) {
+      return
+    }
+    const pool = this.tutor.pool(vocabularyByPack.actions)
     const action = pickWeightedWord(pool, this.lastActionId) ?? pool[0]
     this.action = action
     this.lastActionId = action.id

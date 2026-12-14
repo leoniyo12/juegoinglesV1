@@ -15,6 +15,10 @@ import {
   unlockSpeech,
 } from '../speech'
 import { sfx } from '../sfx'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
+import { bodyPhraseSpanish } from '../tutor/spanish'
 import type { RushMicroInput } from '../rush/types'
 import type { GameResult, VocabWord } from '../../types'
 
@@ -71,6 +75,8 @@ export class BodyScene extends Phaser.Scene {
   private soloErrors = new Set<string>()
   private lastPartId = ''
   private soloToast: Phaser.GameObjects.Text | null = null
+  private tutor!: TutorSession
+  private feedbackActive = false
 
   constructor() {
     super({ key: BODY_SCENE_KEY })
@@ -94,6 +100,8 @@ export class BodyScene extends Phaser.Scene {
     this.soloErrors.clear()
     this.lastPartId = ''
     this.soloToast = null
+    this.feedbackActive = false
+    this.tutor = new TutorSession(this, BODY_MINIGAME_ID)
 
     this.buildBackground()
     this.buildPatient()
@@ -119,6 +127,7 @@ export class BodyScene extends Phaser.Scene {
 
     this.buildSoloHud()
     this.buildSoloIntro()
+    this.tutor.initSolo()
   }
 
   private buildBackground() {
@@ -253,6 +262,10 @@ export class BodyScene extends Phaser.Scene {
         gameEvents.emit(GameEvent.MicroStarted, {
           round: this.rush.round,
           wordIds: [part.id],
+          phrase: {
+            english: text,
+            spanish: bodyPhraseSpanish(part),
+          },
         })
       }
     }
@@ -265,7 +278,7 @@ export class BodyScene extends Phaser.Scene {
   }
 
   private handleTap(x: number, y: number) {
-    if (!this.roundActive || !this.part) {
+    if (!this.roundActive || !this.part || this.feedbackActive) {
       return
     }
     const zone = ZONES.find((entry) =>
@@ -294,6 +307,7 @@ export class BodyScene extends Phaser.Scene {
     this.soloServed += 1
     this.soloScore += 100
     recordHit(this.part.id)
+    this.tutor.notifyRoundCompleted()
     sfx.success()
     this.cameras.main.flash(130, 60, 200, 140)
     this.showSoloToast('¡Curado! +100', '#15803d')
@@ -314,9 +328,19 @@ export class BodyScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.006)
     this.showSoloToast('¡Ahí no le duele! 💥', '#b91c1c')
     this.updateSoloHud()
+    this.feedbackActive = true
+    showCorrection(
+      this,
+      `My ${this.part.english} hurts.`,
+      bodyPhraseSpanish(this.part),
+      CORRECTION_MS,
+      () => {
+        this.feedbackActive = false
+      },
+    )
     if (this.soloLives <= 0) {
       this.roundActive = false
-      this.time.delayedCall(800, () => this.endSolo())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.endSolo())
     }
   }
 
@@ -326,6 +350,19 @@ export class BodyScene extends Phaser.Scene {
     }
     this.rushResolved = true
     this.roundActive = false
+    if (!won) {
+      const part = this.part
+      showRushFailure(
+        this,
+        {
+          english: `My ${part.english} hurts.`,
+          spanish: bodyPhraseSpanish(part),
+        },
+        this.rush.round,
+        [part.id],
+      )
+      return
+    }
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
@@ -445,7 +482,14 @@ export class BodyScene extends Phaser.Scene {
     if (this.soloEnded) {
       return
     }
-    const pool = vocabularyByPack.body
+    this.tutor.prepareSoloRound(() => this.beginSoloPart())
+  }
+
+  private beginSoloPart() {
+    if (this.soloEnded) {
+      return
+    }
+    const pool = this.tutor.pool(vocabularyByPack.body)
     const part =
       pickWeightedWord(pool, this.lastPartId) ?? pool[0]
     this.part = part

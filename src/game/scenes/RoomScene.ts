@@ -13,7 +13,11 @@ import {
   unlockSpeech,
 } from '../speech'
 import { sfx } from '../sfx'
-import { buildRushRoomOrder, buildSoloRoomOrder } from '../room/order'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
+import { roomOrderSpanish } from '../tutor/spanish'
+import { buildRushRoomOrder, buildSoloRoomOrder, roomObjects } from '../room/order'
 import type { RoomOrder } from '../room/order'
 import type { RushMicroInput } from '../rush/types'
 import type { GameResult } from '../../types'
@@ -63,6 +67,8 @@ export class RoomScene extends Phaser.Scene {
   private rushResolved = false
   private lastObjectId = ''
   private soloToast: Phaser.GameObjects.Text | null = null
+  private tutor!: TutorSession
+  private feedbackActive = false
 
   constructor() {
     super({ key: ROOM_SCENE_KEY })
@@ -86,6 +92,8 @@ export class RoomScene extends Phaser.Scene {
     this.soloErrors.clear()
     this.lastObjectId = ''
     this.soloToast = null
+    this.feedbackActive = false
+    this.tutor = new TutorSession(this, ROOM_MINIGAME_ID)
 
     this.buildBackground()
     this.buildBed()
@@ -109,6 +117,7 @@ export class RoomScene extends Phaser.Scene {
 
     this.buildSoloHud()
     this.buildSoloIntro()
+    this.tutor.initSolo()
   }
 
   private buildBackground() {
@@ -315,6 +324,10 @@ export class RoomScene extends Phaser.Scene {
         gameEvents.emit(GameEvent.MicroStarted, {
           round: this.rush.round,
           wordIds: order.targetWordIds,
+          phrase: {
+            english: order.english,
+            spanish: roomOrderSpanish(order),
+          },
         })
       }
     }
@@ -328,7 +341,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   private handleDrop(zoneId: string) {
-    if (!this.order || !this.roundActive) {
+    if (!this.order || !this.roundActive || this.feedbackActive) {
       return
     }
     const correct = zoneId === this.order.preposition.id
@@ -353,6 +366,7 @@ export class RoomScene extends Phaser.Scene {
     this.soloServed += 1
     this.soloScore += 100
     this.order.targetWordIds.forEach((id) => recordHit(id))
+    this.tutor.notifyRoundCompleted()
     sfx.success()
     this.cameras.main.flash(130, 60, 200, 140)
     this.showSoloToast('¡Bien ordenado! +100', '#15803d')
@@ -375,10 +389,20 @@ export class RoomScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.006)
     this.showSoloToast('¡Ahí no va! 💥', '#b91c1c')
     this.updateSoloHud()
+    this.feedbackActive = true
+    showCorrection(
+      this,
+      this.order.english,
+      roomOrderSpanish(this.order),
+      CORRECTION_MS,
+      () => {
+        this.feedbackActive = false
+      },
+    )
 
     if (this.soloLives <= 0) {
       this.roundActive = false
-      this.time.delayedCall(800, () => this.endSolo())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.endSolo())
     }
   }
 
@@ -388,6 +412,15 @@ export class RoomScene extends Phaser.Scene {
     }
     this.rushResolved = true
     this.roundActive = false
+    if (!won) {
+      showRushFailure(
+        this,
+        { english: this.order.english, spanish: roomOrderSpanish(this.order) },
+        this.rush.round,
+        this.order.targetWordIds,
+      )
+      return
+    }
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
@@ -444,10 +477,10 @@ export class RoomScene extends Phaser.Scene {
     overlay.add([bg, title, intro])
 
     const panels = [
-      { label: 'in', x: 150, y: 330, dot: { x: 0, y: 0 } },
-      { label: 'on', x: 390, y: 330, dot: { x: 0, y: -46 } },
-      { label: 'under', x: 150, y: 500, dot: { x: 0, y: 46 } },
-      { label: 'next to', x: 390, y: 500, dot: { x: 48, y: 0 } },
+      { label: 'in', spanish: 'dentro', x: 150, y: 330, dot: { x: 0, y: 0 } },
+      { label: 'on', spanish: 'sobre', x: 390, y: 330, dot: { x: 0, y: -46 } },
+      { label: 'under', spanish: 'debajo', x: 150, y: 500, dot: { x: 0, y: 46 } },
+      { label: 'next to', spanish: 'al lado', x: 390, y: 500, dot: { x: 48, y: 0 } },
     ]
 
     panels.forEach((panel) => {
@@ -460,14 +493,21 @@ export class RoomScene extends Phaser.Scene {
         0xfbbf24,
       )
       const label = this.add
-        .text(panel.x, panel.y + 62, panel.label, {
+        .text(panel.x, panel.y + 56, panel.label, {
           fontFamily: FONT,
-          fontSize: '22px',
+          fontSize: '21px',
           fontStyle: 'bold',
           color: '#e6edf7',
         })
         .setOrigin(0.5)
-      overlay.add([box, dot, label])
+      const spanish = this.add
+        .text(panel.x, panel.y + 81, panel.spanish, {
+          fontFamily: FONT,
+          fontSize: '15px',
+          color: '#94a3b8',
+        })
+        .setOrigin(0.5)
+      overlay.add([box, dot, label, spanish])
     })
 
     const info = this.add
@@ -543,7 +583,15 @@ export class RoomScene extends Phaser.Scene {
     if (this.soloEnded) {
       return
     }
-    this.order = buildSoloRoomOrder(this.lastObjectId)
+    this.tutor.prepareSoloRound(() => this.beginSoloOrder())
+  }
+
+  private beginSoloOrder() {
+    if (this.soloEnded) {
+      return
+    }
+    const pool = this.tutor.pool(roomObjects)
+    this.order = buildSoloRoomOrder(this.lastObjectId, pool)
     this.lastObjectId = this.order.object.id
     this.showOrder()
     this.speakOrder()

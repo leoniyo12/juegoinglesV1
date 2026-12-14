@@ -7,6 +7,7 @@ import { RushManager } from '../rush/RushManager'
 import { saveRushRecord } from '../rush/record'
 import { sfx } from '../sfx'
 import { stopSpeaking } from '../speech'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
 import type { MinigameMeta } from '../registry'
 import type {
   RushMicroInput,
@@ -48,6 +49,10 @@ export class RushScene extends Phaser.Scene {
   private ended = false
   private startedAt = 0
   private currentWordIds: string[] = []
+  private currentPhrase: { english: string; spanish: string } | null = null
+  private tutorPausedAt = 0
+  private clockPaused = false
+  private clockPausedRemaining = 0
   private heartsText!: Phaser.GameObjects.Text
   private scoreText!: Phaser.GameObjects.Text
   private roundText!: Phaser.GameObjects.Text
@@ -76,17 +81,29 @@ export class RushScene extends Phaser.Scene {
     this.ended = false
     this.startedAt = 0
     this.currentWordIds = []
+    this.currentPhrase = null
+    this.tutorPausedAt = 0
+    this.clockPaused = false
+    this.clockPausedRemaining = 0
 
     this.buildHud()
     gameEvents.on(GameEvent.MicroStarted, this.onMicroStarted, this)
     gameEvents.on(GameEvent.MicroResult, this.onMicroResult, this)
+    gameEvents.on(GameEvent.RushPause, this.onRushPause, this)
+    gameEvents.on(GameEvent.RushResume, this.onRushResume, this)
     this.events.once('shutdown', this.cleanup, this)
+    this.events.once('destroy', () => {
+      gameEvents.off(GameEvent.MicroStarted, this.onMicroStarted, this)
+      gameEvents.off(GameEvent.MicroResult, this.onMicroResult, this)
+      gameEvents.off(GameEvent.RushPause, this.onRushPause, this)
+      gameEvents.off(GameEvent.RushResume, this.onRushResume, this)
+    })
 
     this.beginRush()
   }
 
   update(time: number) {
-    if (!this.clockStarted || this.resolved || this.ended) {
+    if (!this.clockStarted || this.resolved || this.ended || this.clockPaused) {
       return
     }
 
@@ -112,6 +129,9 @@ export class RushScene extends Phaser.Scene {
     if (payload.wordIds && payload.wordIds.length > 0) {
       this.currentWordIds = payload.wordIds
     }
+    if (payload.phrase) {
+      this.currentPhrase = payload.phrase
+    }
     this.beginClock()
   }
 
@@ -123,6 +143,58 @@ export class RushScene extends Phaser.Scene {
       return
     }
     this.resolveRound(payload.won, payload.wordIds ?? this.currentWordIds)
+  }
+
+  private onRushPause() {
+    if (!this.clockStarted || this.resolved || this.ended || this.clockPaused) {
+      return
+    }
+    this.clockPaused = true
+    this.clockPausedRemaining = Math.max(
+      0,
+      this.roundDeadline - this.game.loop.time,
+    )
+    this.roundTimer?.remove()
+    this.roundTimer = null
+  }
+
+  private onRushResume() {
+    if (!this.clockPaused) {
+      return
+    }
+    this.clockPaused = false
+    if (this.resolved || this.ended || !this.currentInput) {
+      this.clockPausedRemaining = 0
+      return
+    }
+    const remaining = this.clockPausedRemaining
+    this.clockPausedRemaining = 0
+    if (remaining <= 0) {
+      this.resolveRound(false, this.currentWordIds, true)
+      return
+    }
+    this.roundDeadline = this.game.loop.time + remaining
+    this.roundTimer = this.time.delayedCall(remaining, () => {
+      this.roundTimer = null
+      this.resolveRound(false, this.currentWordIds, true)
+    })
+  }
+
+  onTutorPause() {
+    if (!this.clockStarted || this.resolved || this.ended || this.clockPaused) {
+      return
+    }
+    if (this.tutorPausedAt === 0) {
+      this.tutorPausedAt = this.game.loop.time
+    }
+  }
+
+  onTutorResume() {
+    if (this.tutorPausedAt === 0) {
+      return
+    }
+    this.roundDeadline += this.game.loop.time - this.tutorPausedAt
+    this.tutorPausedAt = 0
   }
 
   private beginRush() {
@@ -198,6 +270,10 @@ export class RushScene extends Phaser.Scene {
     this.resolved = false
     this.clockStarted = false
     this.currentWordIds = []
+    this.currentPhrase = null
+    this.tutorPausedAt = 0
+    this.clockPaused = false
+    this.clockPausedRemaining = 0
     this.roundDuration = input.durationMs
     this.timerFill.scaleX = 1
     this.timerFill.setFillStyle(0x34d399)
@@ -238,23 +314,27 @@ export class RushScene extends Phaser.Scene {
     this.fallbackTimer = null
 
     this.roundDuration = this.currentInput.durationMs
-    this.roundDeadline = this.time.now + this.roundDuration
+    this.roundDeadline = this.game.loop.time + this.roundDuration
     this.roundTimer?.remove()
     this.roundTimer = this.time.delayedCall(this.roundDuration, () => {
       this.roundTimer = null
-      this.resolveRound(false, this.currentWordIds)
+      this.resolveRound(false, this.currentWordIds, true)
     })
   }
 
-  private resolveRound(won: boolean, wordIds: string[]) {
+  private resolveRound(won: boolean, wordIds: string[], timedOut = false) {
     if (this.resolved || this.ended) {
       return
     }
 
     this.resolved = true
+    this.clockPaused = false
+    this.clockPausedRemaining = 0
     this.clearRoundTimers()
     this.stopCurrentMicro()
 
+    const phrase = this.currentPhrase
+    this.currentPhrase = null
     const outcome = this.manager.resolve(won, wordIds)
     this.updateHud()
 
@@ -267,12 +347,23 @@ export class RushScene extends Phaser.Scene {
       this.cameras.main.shake(220, 0.007)
     }
 
-    if (outcome.gameOver) {
-      this.finishRush()
+    const proceed = () => {
+      if (this.ended) {
+        return
+      }
+      if (outcome.gameOver) {
+        this.finishRush()
+        return
+      }
+      this.advanceRound()
+    }
+
+    if (!won && timedOut && phrase) {
+      showCorrection(this, phrase.english, phrase.spanish, CORRECTION_MS, proceed)
       return
     }
 
-    this.advanceRound()
+    proceed()
   }
 
   private stopCurrentMicro() {
@@ -568,6 +659,8 @@ export class RushScene extends Phaser.Scene {
   private cleanup() {
     gameEvents.off(GameEvent.MicroStarted, this.onMicroStarted, this)
     gameEvents.off(GameEvent.MicroResult, this.onMicroResult, this)
+    gameEvents.off(GameEvent.RushPause, this.onRushPause, this)
+    gameEvents.off(GameEvent.RushResume, this.onRushResume, this)
     this.clearRoundTimers()
     this.transitionTimer?.remove()
     this.transitionTimer = null

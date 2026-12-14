@@ -1,5 +1,6 @@
 import { PhaserGame } from './PhaserGame'
 import { sfx } from '../game/sfx'
+import { GameEvent, gameEvents } from '../game/events'
 import type { MinigameMeta } from '../game/registry'
 import type { GameResult } from '../types'
 
@@ -28,7 +29,18 @@ export function GameScreen({ minigame, onExit, onComplete }: GameScreenProps) {
           <span aria-hidden="true">{minigame.emoji}</span>
           {minigame.title}
         </div>
-        <span className="topbar-spacer" aria-hidden="true" />
+        <button
+          type="button"
+          className="icon-button"
+          onClick={() => {
+            sfx.click()
+            gameEvents.emit(GameEvent.OpenVocab)
+          }}
+          aria-label="Abrir vocabulario"
+          title="Vocabulario"
+        >
+          ?
+        </button>
       </header>
 
       <div className="game-stage">

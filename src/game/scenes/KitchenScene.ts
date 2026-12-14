@@ -8,6 +8,10 @@ import {
   unlockSpeech,
 } from '../speech'
 import { sfx } from '../sfx'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
+import { kitchenOrderSpanish } from '../tutor/spanish'
 import { buildOrder, buildRushOrder, kitchenIngredients } from '../kitchen/order'
 import {
   getReviewWordsFor,
@@ -123,6 +127,10 @@ export class KitchenScene extends Phaser.Scene {
   private rushResolved = false
   private modeButtonBg!: Phaser.GameObjects.Rectangle
   private modeButtonText!: Phaser.GameObjects.Text
+  private tutor!: TutorSession
+  private feedbackActive = false
+  private feedbackStartedAt = 0
+  private tutorPausedAt = 0
 
   constructor() {
     super({ key: KITCHEN_SCENE_KEY })
@@ -156,6 +164,10 @@ export class KitchenScene extends Phaser.Scene {
     this.reactionToast = null
     this.rushStarted = false
     this.rushResolved = false
+    this.feedbackActive = false
+    this.feedbackStartedAt = 0
+    this.tutorPausedAt = 0
+    this.tutor = new TutorSession(this, KITCHEN_MINIGAME_ID)
 
     this.buildBackground()
     this.buildCustomer()
@@ -175,13 +187,31 @@ export class KitchenScene extends Phaser.Scene {
 
     this.buildHud()
     this.buildIntro()
+    this.tutor.initSolo()
+  }
+
+  onTutorPause() {
+    if (this.rush || this.ended || !this.roundActive || this.feedbackActive) {
+      return
+    }
+    if (this.tutorPausedAt === 0) {
+      this.tutorPausedAt = this.game.loop.time
+    }
+  }
+
+  onTutorResume() {
+    if (this.tutorPausedAt === 0) {
+      return
+    }
+    this.roundDeadline += this.game.loop.time - this.tutorPausedAt
+    this.tutorPausedAt = 0
   }
 
   update(time: number) {
     if (this.rush) {
       return
     }
-    if (this.ended || !this.roundActive) {
+    if (this.ended || !this.roundActive || this.feedbackActive) {
       return
     }
 
@@ -549,6 +579,12 @@ export class KitchenScene extends Phaser.Scene {
     gameEvents.emit(GameEvent.MicroStarted, {
       round: this.rush.round,
       wordIds,
+      phrase: this.order
+        ? {
+            english: this.order.english,
+            spanish: kitchenOrderSpanish(this.order),
+          }
+        : undefined,
     })
   }
 
@@ -560,6 +596,26 @@ export class KitchenScene extends Phaser.Scene {
     this.roundActive = false
 
     const wordIds = this.order?.items.map((item) => item.word.id) ?? []
+    if (!won) {
+      if (this.order) {
+        showRushFailure(
+          this,
+          {
+            english: this.order.english,
+            spanish: kitchenOrderSpanish(this.order),
+          },
+          this.rush.round,
+          wordIds,
+        )
+      } else {
+        gameEvents.emit(GameEvent.MicroResult, {
+          won: false,
+          round: this.rush.round,
+          wordIds,
+        })
+      }
+      return
+    }
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
@@ -581,13 +637,21 @@ export class KitchenScene extends Phaser.Scene {
     if (this.ended) {
       return
     }
+    this.tutor.prepareSoloRound(() => this.beginSoloRound())
+  }
 
+  private beginSoloRound() {
+    if (this.ended) {
+      return
+    }
+
+    const pool = this.tutor.pool(kitchenIngredients)
     this.roundsPlayed += 1
     this.roundTimeLimit = Math.max(
       MIN_TIME,
       BASE_TIME - (this.roundsPlayed - 1) * TIME_DECREASE,
     )
-    this.order = buildOrder(this.roundsPlayed)
+    this.order = buildOrder(this.roundsPlayed, pool)
     this.required = new Map(
       this.order.items.map(
         (item) => [item.word.id, item.quantity] as const,
@@ -598,7 +662,7 @@ export class KitchenScene extends Phaser.Scene {
     this.clearTray()
     this.clearPlate()
     this.hideHint()
-    this.buildTray(this.order)
+    this.buildTray(this.order, pool)
 
     const customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)]
     this.customerText.setText(customer)
@@ -617,7 +681,7 @@ export class KitchenScene extends Phaser.Scene {
     this.timerFill.scaleX = 1
     this.timerFill.setFillStyle(0x34d399)
 
-    this.roundDeadline = this.time.now + this.roundTimeLimit
+    this.roundDeadline = this.game.loop.time + this.roundTimeLimit
     this.roundActive = true
 
     this.showNewWordHints(this.order)
@@ -699,7 +763,7 @@ export class KitchenScene extends Phaser.Scene {
   }
 
   private handleDrop(id: string) {
-    if (this.ended || !this.roundActive || !this.order) {
+    if (this.ended || !this.roundActive || !this.order || this.feedbackActive) {
       return
     }
 
@@ -774,8 +838,9 @@ export class KitchenScene extends Phaser.Scene {
     this.roundActive = false
     this.served += 1
     this.order?.items.forEach((item) => recordHit(item.word.id))
+    this.tutor.notifyRoundCompleted()
 
-    const remaining = Math.max(0, this.roundDeadline - this.time.now)
+    const remaining = Math.max(0, this.roundDeadline - this.game.loop.time)
     const gained = 100 + Math.round(remaining / 1000) * 5
     this.score += gained
     this.updateHud()
@@ -821,15 +886,30 @@ export class KitchenScene extends Phaser.Scene {
         : this.wrongReaction(wrongId)
     this.showToast(message, '#b91c1c')
 
+    const english = this.order?.english ?? ''
+    const spanish = this.order ? kitchenOrderSpanish(this.order) : ''
+    if (reason === 'wrong') {
+      this.feedbackActive = true
+      this.feedbackStartedAt = this.game.loop.time
+      showCorrection(this, english, spanish, CORRECTION_MS, () => {
+        this.feedbackActive = false
+        if (this.roundActive) {
+          this.roundDeadline += this.game.loop.time - this.feedbackStartedAt
+        }
+      })
+    } else {
+      showCorrection(this, english, spanish, CORRECTION_MS)
+    }
+
     if (this.lives <= 0) {
       this.roundActive = false
-      this.time.delayedCall(900, () => this.endGame())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.endGame())
       return
     }
 
     if (reason === 'timeout') {
       this.roundActive = false
-      this.time.delayedCall(1300, () => this.startNextRound())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.startNextRound())
     }
   }
 

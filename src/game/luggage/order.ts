@@ -114,12 +114,17 @@ function targetWordIds(items: LuggageItem[]): string[] {
   return [...ids]
 }
 
-export function buildSoloLuggageOrder(): LuggageOrder {
+export function buildSoloLuggageOrder(
+  clothingPool: VocabWord[] = vocabularyByPack.clothing,
+  colorPool: VocabWord[] = vocabularyByPack.colors,
+): LuggageOrder {
+  const safeClothingPool = clothingPool.length > 0 ? clothingPool : vocabularyByPack.clothing
+  const safeColorPool = colorPool.length > 0 ? colorPool : vocabularyByPack.colors
   const clothing = pickWeightedMany(
-    vocabularyByPack.clothing,
+    safeClothingPool,
     randomInt(1, 2),
   )
-  const colors = pickWeightedMany(vocabularyByPack.colors, randomInt(1, 2))
+  const colors = pickWeightedMany(safeColorPool, randomInt(1, 2))
   const cards = cardsFor(clothing, colors)
   const items = targetItems(cards)
   return {

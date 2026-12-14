@@ -1,7 +1,8 @@
 # INFORME — Paquetes de vocabulario, Haz la maleta y ampliación A/B/C
 
 Rama: `feature/maleta` (commits locales, sin push ni merge).
-Estado: fases 1–5 y ampliación A/B/C implementadas y commiteadas.
+Estado: fases 1–5, ampliación A/B/C y la tanda de vocabulario/tutor (mini vocabulario,
+botón “?”, correcciones y control en Rush) implementadas y commiteadas.
 
 ## Qué se hizo
 
@@ -103,6 +104,96 @@ Estado: fases 1–5 y ampliación A/B/C implementadas y commiteadas.
    derecha varias veces; spin = girar el dedo en círculo.
 5. Modo Rush: 7 juegos en rotación, 3 vidas, velocidad creciente; récord en el menú.
 6. Revisar en 360×640 y 390×844 (modo dispositivo).
+7. Primera entrada a cada minijuego: aparece el mini vocabulario; toca 🔊, ciérralo y juega.
+   Tras 2 aciertos verás “Palabras nuevas”. Pulsa “?” durante una ronda para abrir el
+   vocabulario y ver que el tiempo se detiene. Falla a propósito para ver la corrección con
+   traducción. En Rush solo deben aparecer las palabras nuevas (máx. 2) antes de cada ronda.
+
+## Tanda de vocabulario, “?” y correcciones
+### Qué se añadió
+- **Mini vocabulario la primera vez** en cada minijuego individual (`TutorScene` la política
+  `TutorSession`):
+  - 6–8 palabras con imagen (emoji, prenda dibujada o mancha de color), inglés, español y
+    botón 🔊 en cada tarjeta; más una frase de ejemplo del juego con su traducción y botón 🔊.
+  - Se recuerda con `juegoingles:vocab:<gameId>`; las palabras iniciales quedan como vistas.
+  - Arranque por juego: 8 palabras en cocina, shooter, ¿Dónde va?, maleta, cuarto y doctor;
+    7 en ¡Haz esto! (todas las acciones). El juego individual usa primero esas palabras.
+  - Tras 2 aciertos se muestran **1–2 palabras nuevas** (“Palabras nuevas”, con su ejemplo)
+    antes de que puedan salir; se añaden al vocabulario introducido y a las vistas. En
+    ¡Haz esto! no hay palabras nuevas porque las 7 ya están en el inicio.
+- **Botón “?” en la barra superior** (44 px, táctil) en todos los juegos y en Rush: abre el
+  vocabulario conocido del juego (inicio + introducidas + vistas, paginado de 8 en 8) con
+  ejemplo, y **pausa** la escena y el temporizador. En cocina/maleta se desplaza el
+  `deadline`; en Rush se pausa el reloj de ronda; en el resto se pausa la escena (y el
+  temporizador de espera si lo hubiera).
+- **Corrección al fallar** en los 7 juegos: panel con la frase correcta en inglés y su
+  traducción al español durante 2,8 s de reloj de juego (se destruye antes de la siguiente
+  ronda; en cocina/maleta el temporizador se detiene mientras se lee; en Rush se pausa el
+  reloj). Se añadieron traducciones para pedidos de cocina, maleta (colores, pares,
+  plurales y género), cuarto (preposiciones), doctor (“Me duele…”), acciones, shooter y
+  ¿Dónde va? (palabra y categoría).
+- **Rush**: no se muestra el mini vocabulario completo; la presentación previa sigue
+  mostrando solo las palabras nuevas (máx. 2) y sin temporizador. El “?” sí abre el
+  vocabulario conocido (inicio + vistas) y pausa el reloj. Si vence el tiempo de Rush se
+  muestra la frase correcta y su traducción en la escena de Rush; si falla el microjuego,
+  la corrección se muestra en el microjuego y luego se emite el resultado.
+- **Ordena el cuarto**: la leyenda de la intro ahora muestra las 4 preposiciones con su
+  español (dentro / sobre / debajo / al lado).
+
+### Decisiones
+- El bloqueo antiguo del shooter (“4 palabras de cocina vistas”) quedó sustituido por el
+  mini vocabulario inicial de 8 palabras, que desbloquea el juego desde la primera entrada.
+  El código del bloqueo queda como respaldo si el vocabulario inicial faltara.
+- El vocabulario del “?” muestra las palabras conocidas del juego (inicio + introducidas +
+  vistas), no el paquete completo; así es útil y cabe paginado.
+- Los ejemplos son fijos por juego: cocina “Two apples and one egg”, shooter “apple”,
+  ¿Dónde va? “dog → animals”, maleta “A red pair of shoes and one hat” (cubre “a pair of”),
+  cuarto “Put the book under the bed.”, doctor “My arm hurts.”, acción “Push”.
+- La pista de gestos de ¡Haz esto! sigue siendo por sesión; el mini vocabulario de acciones
+  se muestra la primera vez por localStorage.
+- Durante transiciones/presentación de Rush (sin microjuego activo) el “?” no hace nada.
+- El mini vocabulario se abre antes de la intro del juego individual; al cerrarlo se ve la
+  intro normal.
+
+### Pruebas realizadas (headless/CDP)
+- `npx tsc -b`, `npm run build` y `npm run lint` (oxlint 1.94.0): OK.
+- **localStorage vacío, los 7 juegos**: el mini vocabulario aparece con 8/8/8/8/8/8/7
+  palabras, ejemplo correcto, flag `juegoingles:vocab:<id>` y las palabras iniciales
+  marcadas como vistas; se cierra, se inicia el juego y la ronda queda activa. El “?” abre
+  el vocabulario (8) y cierra. En cocina, maleta y Rush se comprobó que el `deadline` se
+  desplaza al cerrar el “?” (el tiempo no corre con el vocabulario abierto). La corrección
+  al fallar muestra inglés + español en los 7 (p. ej. “One egg / Un huevo”, “tomato /
+  tomate”, “chair → home / silla → casa”, “Three blue dresses / Tres vestidos azules”,
+  “Put the plate in the bed. / Pon el plato dentro de la cama.”, “My hand hurts. / Me
+  duele la mano.”, “Hold / Mantén presionado”).
+- **Palabras nuevas**: en cocina, shooter, ¿Dónde va?, maleta, cuarto y doctor, tras 2
+  aciertos se abrió “Palabras nuevas” con 1–2 palabras (p. ej. strawberry/grape, bird/horse,
+  t-shirt/cap, fork/knife, knee/foot), se cerró y la siguiente ronda arrancó; el
+  vocabulario introducido pasó de 8 a 10. En ¡Haz esto! no hay overlay (7 ya introducidas)
+  y la ronda se reinició.
+- **Progreso existente**: se sembraron 125 palabras vistas. Sin flags de vocabulario, el
+  mini vocabulario se mostró igual (8) y el “?” mostró todas las vistas del juego (cocina
+  20, shooter 20, ¿Dónde va? 54, maleta 32, cuarto 11, doctor 10, acción 7). Con los flags
+  puestos, el mini vocabulario no se mostró y los 7 juegos arrancaron directo.
+- **Rush**: presentación con 2 palabras nuevas (clock/bed en la prueba), reloj sin iniciar y
+  sin `TutorScene`; el “?” abrió el vocabulario conocido y el `deadline` de Rush se
+  desplazó al reanudar; se forzó el vencimiento y apareció la corrección en RushScene
+  (“Put the clock on the bed. / Pon el reloj sobre la cama.”), tras lo cual se descontó
+  vida y siguió la siguiente ronda. Se forzó también un fallo de microjuego: corrección en
+  el microjuego, reloj de Rush pausado y luego resultado/avance (en headless tardó más por
+  los FPS bajos; en un dispositivo normal son ~2,8 s).
+- **Móvil 360×640 táctil**: cerrar el mini vocabulario con toque, botón “?” de la barra con
+  toque, pausa del temporizador (desplazamiento ~2,2 s) y captura de la leyenda del cuarto.
+  Sin excepciones de consola en ninguna prueba.
+
+### Pendiente / no verificado
+- **Voz real y tacto real en celular**: pendiente de probar en un teléfono; aquí no hay
+  voces TTS y el tacto es emulado. Los botones 🔊 llaman a `speechSynthesis` al tocarse.
+- En el headless con `--disable-gpu` los temporizadores de `Clock` (delayedCall) corren más
+  lentos que el tiempo real por los FPS bajos; la corrección dura más, no menos. En un
+  equipo normal el reloj de juego va a 60 fps.
+- El “?” durante transiciones/presentación de Rush no abre nada (no hay microjuego activo).
+- El “?” muestra palabras conocidas, no el paquete completo.
 
 ## 3 ideas para lo siguiente
 1. Añadir modo “sin color” y prendas de dos colores en “Haz la maleta”.
@@ -118,4 +209,5 @@ Estado: fases 1–5 y ampliación A/B/C implementadas y commiteadas.
 - `149baf0` Fase 5: pruebas/documentación
 - `e819c76` Ampliación A: Ordena el cuarto
 - `bd910ff` Ampliación B: Doctor exprés
-- (este commit) Ampliación C: ¡Haz esto! + informe final
+- `daac43e` Ampliación C: ¡Haz esto! + informe final
+- (este commit) Vocabulario inicial, botón “?”, correcciones y Rush sin mini vocabulario

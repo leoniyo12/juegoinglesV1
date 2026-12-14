@@ -10,12 +10,14 @@ import {
 import { kitchenIngredients } from '../kitchen/order'
 import {
   getReviewWordsFor,
-  getSeenWords,
   pickWeightedWord,
   recordError,
   recordHit,
 } from '../progress'
 import { sfx } from '../sfx'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
 import type { RushMicroInput } from '../rush/types'
 import type { GameResult, VocabWord } from '../../types'
 
@@ -36,7 +38,6 @@ const MAX_LIVES = 3
 const MIN_WORDS = 4
 const MAX_WAVE = 4
 const LANES = [90, 210, 330, 450]
-const KITCHEN_IDS = new Set(kitchenIngredients.map((word) => word.id))
 
 const MISS_REACTIONS = [
   (word: string) => `¡${word} se escapó! El emoji ya está en otra ciudad. 🏃`,
@@ -92,6 +93,7 @@ export class ShooterScene extends Phaser.Scene {
   private rushStarted = false
   private rushResolved = false
   private rushFallSpeed = 0
+  private tutor!: TutorSession
 
   constructor() {
     super({ key: SHOOTER_SCENE_KEY })
@@ -102,9 +104,8 @@ export class ShooterScene extends Phaser.Scene {
   }
 
   create() {
-    this.pool = this.rush
-      ? this.rush.words
-      : getSeenWords().filter((word) => KITCHEN_IDS.has(word.id))
+    this.tutor = new TutorSession(this, SHOOTER_MINIGAME_ID)
+    this.pool = this.rush ? this.rush.words : this.tutor.pool(kitchenIngredients)
     this.enemies = []
     this.lives = MAX_LIVES
     this.score = 0
@@ -137,6 +138,8 @@ export class ShooterScene extends Phaser.Scene {
       this.startRushWave()
       return
     }
+
+    this.tutor.initSolo()
 
     if (this.pool.length < MIN_WORDS) {
       this.buildLockedOverlay()
@@ -522,6 +525,9 @@ export class ShooterScene extends Phaser.Scene {
     gameEvents.emit(GameEvent.MicroStarted, {
       round: this.rush.round,
       wordIds: this.target ? [this.target.id] : [],
+      phrase: this.target
+        ? { english: this.target.english, spanish: this.target.spanish }
+        : undefined,
     })
   }
 
@@ -531,11 +537,24 @@ export class ShooterScene extends Phaser.Scene {
     }
     this.rushResolved = true
     this.roundActive = false
+    const target = this.target
+
+    if (!won) {
+      showRushFailure(
+        this,
+        target
+          ? { english: target.english, spanish: target.spanish }
+          : { english: 'La palabra', spanish: 'The word' },
+        this.rush.round,
+        target ? [target.id] : [],
+      )
+      return
+    }
 
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
-      wordIds: this.target ? [this.target.id] : [],
+      wordIds: target ? [target.id] : [],
     })
   }
 
@@ -582,6 +601,14 @@ export class ShooterScene extends Phaser.Scene {
     if (this.ended) {
       return
     }
+    this.tutor.prepareSoloRound(() => this.beginSoloRound())
+  }
+
+  private beginSoloRound() {
+    if (this.ended) {
+      return
+    }
+    this.pool = this.rush ? this.rush.words : this.tutor.pool(kitchenIngredients)
     if (this.pool.length === 0) {
       this.endGame()
       return
@@ -706,6 +733,7 @@ export class ShooterScene extends Phaser.Scene {
     this.combo += 1
     this.bestCombo = Math.max(this.bestCombo, this.combo)
     recordHit(enemy.word.id)
+    this.tutor.notifyRoundCompleted()
 
     const points = 100 + Math.min(this.combo, 10) * 25
     this.score += points
@@ -759,12 +787,21 @@ export class ShooterScene extends Phaser.Scene {
 
     this.clearEnemies(true)
     this.updateHud()
+    if (target) {
+      showCorrection(
+        this,
+        target.english,
+        target.spanish,
+        CORRECTION_MS,
+      )
+    }
 
+    const delay = CORRECTION_MS + 300
     if (this.lives <= 0) {
-      this.time.delayedCall(750, () => this.endGame())
+      this.time.delayedCall(delay, () => this.endGame())
       return
     }
-    this.time.delayedCall(750, () => this.startRound())
+    this.time.delayedCall(delay, () => this.startRound())
   }
 
   private targetEscaped(enemy: Enemy) {
@@ -789,12 +826,19 @@ export class ShooterScene extends Phaser.Scene {
     this.showToast(reaction(word), '#b91c1c')
     this.clearEnemies(true)
     this.updateHud()
+    showCorrection(
+      this,
+      enemy.word.english,
+      enemy.word.spanish,
+      CORRECTION_MS,
+    )
 
+    const delay = CORRECTION_MS + 300
     if (this.lives <= 0) {
-      this.time.delayedCall(750, () => this.endGame())
+      this.time.delayedCall(delay, () => this.endGame())
       return
     }
-    this.time.delayedCall(750, () => this.startRound())
+    this.time.delayedCall(delay, () => this.startRound())
   }
 
   private removeEnemy(enemy: Enemy) {

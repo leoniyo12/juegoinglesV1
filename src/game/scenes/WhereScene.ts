@@ -15,6 +15,10 @@ import {
   unlockSpeech,
 } from '../speech'
 import { sfx } from '../sfx'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
+import { whereWordEnglish, whereWordSpanish } from '../tutor/spanish'
 import type { RushMicroInput } from '../rush/types'
 import type { GameResult, VocabWord, WherePack } from '../../types'
 
@@ -78,6 +82,7 @@ export class WhereScene extends Phaser.Scene {
   private soloToast: Phaser.GameObjects.Text | null = null
   private heartsText!: Phaser.GameObjects.Text
   private scoreText!: Phaser.GameObjects.Text
+  private tutor!: TutorSession
 
   constructor() {
     super({ key: WHERE_SCENE_KEY })
@@ -104,6 +109,7 @@ export class WhereScene extends Phaser.Scene {
     this.lastSoloWordId = ''
     this.soloErrors.clear()
     this.soloToast = null
+    this.tutor = new TutorSession(this, WHERE_MINIGAME_ID)
 
     this.buildBackground()
     this.events.once('shutdown', () => {
@@ -131,14 +137,17 @@ export class WhereScene extends Phaser.Scene {
       return
     }
 
-    this.soloPool = vocabulary.filter(
-      (entry) =>
-        entry.pack === 'animals' ||
-        entry.pack === 'home' ||
-        entry.pack === 'nature',
+    this.soloPool = this.tutor.pool(
+      vocabulary.filter(
+        (entry) =>
+          entry.pack === 'animals' ||
+          entry.pack === 'home' ||
+          entry.pack === 'nature',
+      ),
     )
     this.buildSoloHud()
     this.buildSoloIntro()
+    this.tutor.initSolo()
   }
 
   private buildBackground() {
@@ -446,6 +455,10 @@ export class WhereScene extends Phaser.Scene {
     gameEvents.emit(GameEvent.MicroStarted, {
       round: this.rush.round,
       wordIds: [this.word.id],
+      phrase: {
+        english: whereWordEnglish(this.word),
+        spanish: whereWordSpanish(this.word),
+      },
     })
   }
 
@@ -455,6 +468,19 @@ export class WhereScene extends Phaser.Scene {
     }
     this.rushResolved = true
     this.roundActive = false
+    if (!won) {
+      const word = this.word
+      showRushFailure(
+        this,
+        {
+          english: whereWordEnglish(word),
+          spanish: whereWordSpanish(word),
+        },
+        this.rush.round,
+        [word.id],
+      )
+      return
+    }
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
@@ -580,7 +606,21 @@ export class WhereScene extends Phaser.Scene {
     if (this.soloEnded) {
       return
     }
+    this.tutor.prepareSoloRound(() => this.beginSoloRound())
+  }
 
+  private beginSoloRound() {
+    if (this.soloEnded) {
+      return
+    }
+    this.soloPool = this.tutor.pool(
+      vocabulary.filter(
+        (entry) =>
+          entry.pack === 'animals' ||
+          entry.pack === 'home' ||
+          entry.pack === 'nature',
+      ),
+    )
     const word =
       pickWeightedWord(this.soloPool, this.lastSoloWordId) ??
       this.soloPool[0]
@@ -608,6 +648,7 @@ export class WhereScene extends Phaser.Scene {
       this.soloWins += 1
       this.soloScore += 100
       recordHit(word.id)
+      this.tutor.notifyRoundCompleted()
       sfx.success()
       this.cameras.main.flash(120, 60, 200, 140)
       this.showSoloToast('¡Correcto! +100', '#15803d')
@@ -620,16 +661,23 @@ export class WhereScene extends Phaser.Scene {
       this.cameras.main.flash(160, 150, 20, 20)
       this.cameras.main.shake(180, 0.006)
       this.showSoloToast(`Era ${word.pack}`, '#b91c1c')
+      showCorrection(
+        this,
+        whereWordEnglish(word),
+        whereWordSpanish(word),
+        CORRECTION_MS,
+      )
     }
 
     this.updateSoloHud()
 
+    const delay = correct ? 550 : CORRECTION_MS + 400
     if (this.soloLives <= 0) {
-      this.time.delayedCall(800, () => this.endSolo())
+      this.time.delayedCall(delay, () => this.endSolo())
       return
     }
 
-    this.time.delayedCall(correct ? 550 : 900, () => this.startSoloRound())
+    this.time.delayedCall(delay, () => this.startSoloRound())
   }
 
   private showSoloToast(message: string, background: string) {

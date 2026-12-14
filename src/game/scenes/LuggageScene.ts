@@ -12,7 +12,12 @@ import {
   stopSpeaking,
   unlockSpeech,
 } from '../speech'
+import { vocabularyByPack } from '../../data/vocabulary'
 import { sfx } from '../sfx'
+import { TutorSession } from '../tutor/TutorSession'
+import { CORRECTION_MS, showCorrection } from '../tutor/feedback'
+import { showRushFailure } from '../tutor/rushFail'
+import { luggageOrderSpanish } from '../tutor/spanish'
 import {
   createClothingGraphics,
   drawColorBlob,
@@ -92,6 +97,10 @@ export class LuggageScene extends Phaser.Scene {
   private deadline = 0
   private lastTickSecond = -1
   private soloToast: Phaser.GameObjects.Text | null = null
+  private tutor!: TutorSession
+  private feedbackActive = false
+  private feedbackStartedAt = 0
+  private tutorPausedAt = 0
 
   constructor() {
     super({ key: LUGGAGE_SCENE_KEY })
@@ -120,6 +129,10 @@ export class LuggageScene extends Phaser.Scene {
     this.deadline = 0
     this.lastTickSecond = -1
     this.soloToast = null
+    this.feedbackActive = false
+    this.feedbackStartedAt = 0
+    this.tutorPausedAt = 0
+    this.tutor = new TutorSession(this, LUGGAGE_MINIGAME_ID)
 
     this.buildBackground()
     this.buildOrderUi()
@@ -149,10 +162,28 @@ export class LuggageScene extends Phaser.Scene {
 
     this.buildSoloHud()
     this.buildSoloIntro()
+    this.tutor.initSolo()
+  }
+
+  onTutorPause() {
+    if (this.rush || this.soloEnded || !this.roundActive || this.feedbackActive) {
+      return
+    }
+    if (this.tutorPausedAt === 0) {
+      this.tutorPausedAt = this.game.loop.time
+    }
+  }
+
+  onTutorResume() {
+    if (this.tutorPausedAt === 0) {
+      return
+    }
+    this.deadline += this.game.loop.time - this.tutorPausedAt
+    this.tutorPausedAt = 0
   }
 
   update(time: number) {
-    if (this.rush || this.soloEnded || !this.roundActive) {
+    if (this.rush || this.soloEnded || !this.roundActive || this.feedbackActive) {
       return
     }
 
@@ -453,7 +484,7 @@ export class LuggageScene extends Phaser.Scene {
   }
 
   private handleDrop(tray: TrayCard) {
-    if (!this.roundActive || !this.order) {
+    if (!this.roundActive || !this.order || this.feedbackActive) {
       return
     }
 
@@ -502,10 +533,11 @@ export class LuggageScene extends Phaser.Scene {
 
     this.roundActive = false
     this.soloServed += 1
-    const remaining = Math.max(0, this.deadline - this.time.now)
+    const remaining = Math.max(0, this.deadline - this.game.loop.time)
     const gained = 100 + Math.round(remaining / 1000) * 5
     this.soloScore += gained
     this.order.targetWordIds.forEach((id) => recordHit(id))
+    this.tutor.notifyRoundCompleted()
     sfx.success()
     this.cameras.main.flash(140, 60, 200, 140)
     this.showSoloToast(`¡Maleta lista! +${gained}`, '#15803d')
@@ -519,54 +551,72 @@ export class LuggageScene extends Phaser.Scene {
       this.finishRush(false)
       return
     }
-    if (this.soloEnded) {
+    if (this.soloEnded || !this.order) {
       return
     }
 
     this.soloLives -= 1
     this.soloMistakes += 1
-    if (this.order) {
-      this.order.targetWordIds.forEach((id) => {
-        recordError(id)
-        this.soloErrors.add(id)
-      })
-    }
+    this.order.targetWordIds.forEach((id) => {
+      recordError(id)
+      this.soloErrors.add(id)
+    })
     sfx.error()
     this.cameras.main.flash(160, 150, 20, 20)
     this.cameras.main.shake(180, 0.006)
     this.showSoloToast('¡Esa prenda no va! 💥', '#b91c1c')
     this.updateSoloHud()
+    this.feedbackActive = true
+    this.feedbackStartedAt = this.game.loop.time
+    showCorrection(
+      this,
+      this.order.english,
+      luggageOrderSpanish(this.order),
+      CORRECTION_MS,
+      () => {
+        this.feedbackActive = false
+        if (this.roundActive) {
+          this.deadline += this.game.loop.time - this.feedbackStartedAt
+        }
+      },
+    )
 
     if (this.soloLives <= 0) {
       this.roundActive = false
-      this.time.delayedCall(800, () => this.endSolo())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.endSolo())
     }
   }
 
   private handleSoloTimeout() {
-    if (!this.roundActive || this.soloEnded) {
+    if (!this.roundActive || this.soloEnded || !this.order) {
       return
     }
     this.roundActive = false
     this.soloLives -= 1
     this.soloMistakes += 1
-    if (this.order) {
-      this.order.targetWordIds.forEach((id) => {
-        recordError(id)
-        this.soloErrors.add(id)
-      })
-    }
+    this.order.targetWordIds.forEach((id) => {
+      recordError(id)
+      this.soloErrors.add(id)
+    })
     sfx.error()
     this.cameras.main.flash(180, 150, 20, 20)
     this.cameras.main.shake(220, 0.007)
     this.showSoloToast('¡Se fue el vuelo! ✈️', '#b91c1c')
     this.updateSoloHud()
+    showCorrection(
+      this,
+      this.order.english,
+      luggageOrderSpanish(this.order),
+      CORRECTION_MS,
+    )
 
     if (this.soloLives <= 0) {
-      this.time.delayedCall(800, () => this.endSolo())
+      this.time.delayedCall(CORRECTION_MS + 400, () => this.endSolo())
       return
     }
-    this.time.delayedCall(900, () => this.startNextSoloOrder())
+    this.time.delayedCall(CORRECTION_MS + 400, () =>
+      this.startNextSoloOrder(),
+    )
   }
 
   private speakSoloOrder() {
@@ -579,7 +629,7 @@ export class LuggageScene extends Phaser.Scene {
       }
       this.orderStarted = true
       this.roundActive = true
-      this.deadline = this.time.now + this.timerLimit
+      this.deadline = this.game.loop.time + this.timerLimit
       this.lastTickSecond = -1
     }
 
@@ -621,6 +671,10 @@ export class LuggageScene extends Phaser.Scene {
     gameEvents.emit(GameEvent.MicroStarted, {
       round: this.rush.round,
       wordIds: this.order.targetWordIds,
+      phrase: {
+        english: this.order.english,
+        spanish: luggageOrderSpanish(this.order),
+      },
     })
   }
 
@@ -630,6 +684,18 @@ export class LuggageScene extends Phaser.Scene {
     }
     this.rushResolved = true
     this.roundActive = false
+    if (!won) {
+      showRushFailure(
+        this,
+        {
+          english: this.order.english,
+          spanish: luggageOrderSpanish(this.order),
+        },
+        this.rush.round,
+        this.order.targetWordIds,
+      )
+      return
+    }
     gameEvents.emit(GameEvent.MicroResult, {
       won,
       round: this.rush.round,
@@ -773,7 +839,17 @@ export class LuggageScene extends Phaser.Scene {
     if (this.soloEnded) {
       return
     }
-    this.order = buildSoloLuggageOrder()
+    this.tutor.prepareSoloRound(() => this.beginSoloOrder())
+  }
+
+  private beginSoloOrder() {
+    if (this.soloEnded) {
+      return
+    }
+    this.order = buildSoloLuggageOrder(
+      this.tutor.pool(vocabularyByPack.clothing),
+      this.tutor.pool(vocabularyByPack.colors),
+    )
     this.showOrder()
     this.speakSoloOrder()
   }
