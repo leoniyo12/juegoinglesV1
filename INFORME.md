@@ -1,94 +1,121 @@
-# INFORME — Paquetes de vocabulario + Haz la maleta
+# INFORME — Paquetes de vocabulario, Haz la maleta y ampliación A/B/C
 
-Rama: `feature/maleta` (sin push ni merge). Commits locales por fase.
+Rama: `feature/maleta` (commits locales, sin push ni merge).
+Estado: fases 1–5 y ampliación A/B/C implementadas y commiteadas.
 
-## Estado
-- Fases 1–5 del plan principal completadas y commiteadas.
-- Ampliación (A/B/C) pendiente en este documento; se irá actualizando al terminar cada juego.
+## Qué se hizo
 
-## Qué se hizo (fases 1–5)
-1. **Paquetes de vocabulario**: `src/data/vocabulary/` con `food`, `animals`, `home`,
-   `clothing`, `colors`, `nature` y `legacy`. Cada JSON mantiene `id` para conservar el
-   progreso. Español latinoamericano (papa, jugo, celular, café, tenis…).
-   - Colores con `color` hex; ropa con `pair` para “a pair of”.
-   - `legacy.json` conserva `car` y `heart` (no usados por juegos).
-   - `nature.json` mantiene la categoría “nature” de “¿Dónde va?”.
-   - El vocabulario combinado asigna `pack`; los juegos filtran por paquete.
-2. **Haz la maleta individual**: intro, 3 vidas, temporizador por pedido 14 s → mínimo 8 s
-   (baja 0,6 s por pedido servido), puntaje, resultados y repaso. Pedidos en inglés con
-   voz/texto, plurales (`dresses`, `scarves`), “a pair of” y colores. Prendas dibujadas con
-   Phaser Graphics (16 tipos) y colores como manchas/parches, sin teñir emojis.
-3. **Rush**: “Haz la maleta” integrada con selector propio de ropa+colores, máximo 2
-   palabras nuevas por ronda, presentación previa sin temporizador y rotación en bolsa
-   con los 4 juegos sin repetir seguido.
-4. **Móvil**: revisión en 360×640 y 390×844; se corrigió la tarjeta grande de Rush (se
-   encogía y cortaba) y se impidió el scroll de página al arrastrar. Capturas revisadas.
-5. **Pruebas**: build/lint y pruebas headless con CDP (ver abajo).
+### Paquetes de vocabulario
+- `src/data/vocabulary/` con un JSON por tema: `food`, `animals`, `home`, `clothing`,
+  `colors`, `nature`, `body`, `actions` y `legacy`.
+- Inglés + español latinoamericano (papa, jugo, celular, café, tenis, jalar…).
+- Se conservaron los `id` antiguos para no perder `juegoingles:progress`.
+- `legacy.json` mantiene `car` y `heart` (no los usa ningún juego).
+- Colores con hex; ropa con `pair` para “a pair of”.
+- Comida incontable (bread, milk, cheese, rice, chicken) sin cantidad en los pedidos.
 
-## Decisiones tomadas
-- Solo comidas con cantidad cuando son contables; incontables (bread, milk, rice, cheese,
-  chicken) sin número.
-- Pedidos de maleta siempre con color (no se implementó variante “sin color”); es una
-  simplificación reversible del plan.
-- Temporizador individual de maleta: 14 s inicial, −0,6 s por pedido servido, mínimo 8 s.
-- Ropa en pares (pants, sock, shoe, glove) usa “a pair of / N pairs of”.
-- Menú: Modo Rush grande + sección “Mini juegos” con 4 tarjetas.
-- La tarjeta Rush se arregló con flex y `flex-shrink:0` en los hijos del menú.
+### Minijuegos (menú “Mini juegos”)
+1. **Cocina exprés**: arrastrar o apretar ingredientes (botón para alternar); pedidos con
+   voz/texto; paquete `food`.
+2. **Shooter de palabras**: solo palabras de cocina vistas; requiere 4 para desbloquear;
+   fallar quita vida y termina la ronda; racha y velocidad creciente.
+3. **¿Dónde va?**: arrastra el emoji a animals/home/nature; paquetes `animals`, `home`,
+   `nature`; modo individual + Rush.
+4. **Haz la maleta**: individual (3 vidas, 14 s → mínimo 8 s, −0,6 s por pedido servido) y
+   Rush. Prendas dibujadas con Phaser Graphics (16 tipos) en su color real; colores como
+   manchas; voz/texto; plurales (`dresses`, `scarves`), “a pair of”; 3 vidas; resultados.
+   Todos los pedidos llevan color (no se hizo variante sin color).
+5. **Ordena el cuarto**: “Put the {objeto} {in|on|under|next to} the bed.”; cama dibujada
+   con cuatro zonas; leyenda de preposiciones en la intro individual; 3 vidas; Rush.
+6. **Doctor exprés**: paquete `body`; paciente dibujado con zonas táctiles sin solaparse
+   (head, eye, ear, mouth, arm, hand, stomach, leg, knee, foot); “My {part} hurts.”;
+   3 vidas; Rush.
+7. **¡Haz esto!**: paquete `actions`; verbos tap, push, pull, swipe, hold, shake, spin;
+   gestos detectados con el puntero (sin sensores): pulsación corta, arrastre vertical,
+   arrastre horizontal, mantener 850 ms, cambios de dirección (shake) y suma de ángulo
+   (spin). Pista visual en español la primera vez por acción (en la sesión). 3 vidas;
+   individual + Rush.
+
+### Modo Rush
+- Botón grande en el menú; 3 vidas, puntaje, velocidad máxima 2, duración 8 s → 4 s.
+- Bolsa de rotación con los 7 microjuegos: todos una vez antes de repetir y sin repetir
+  seguido (el primero de una nueva tanda se cambia si coincide con el último).
+- Máximo 2 palabras nuevas por ronda; presentación previa sin temporizador; se marca como
+  vista solo lo que aparece en la ronda.
+- Selectores por microjuego: cocina/shooter (comida), ¿Dónde va? (1 palabra animals/home/
+  nature), maleta (ropa+colores con presupuesto compartido de 2 nuevas), cuarto (objeto +
+  cama), doctor (1 parte del cuerpo), ¡Haz esto! (1 verbo).
+- Récord de Rush en `localStorage` (`juegoingles:rush-record`), visible en menú y resultados.
+
+### Progreso y móvil
+- `juegoingles:progress` guarda vistas, aciertos y errores por palabra; las falladas
+  aparecen más. Se conservó el progreso anterior.
+- Scroll de página bloqueado; scroll interno en menú y resultados; corrección de la tarjeta
+  Rush que se encogía y cortaba en 360 px.
+
+## Decisiones
+- Sexto paquete `nature` para “¿Dónde va?”; `legacy` para no perder ids antiguos.
+- Temporizador de maleta: 14 s al inicio, −0,6 s por pedido servido, mínimo 8 s.
+- Maleta: pedidos siempre con color; “a pair of / N pairs of” para pants/sock/shoe/glove.
+- En Rush no se repite la leyenda de preposiciones de “Ordena el cuarto” (solo individual).
+- La pista de gestos de “¡Haz esto!” se recuerda por sesión (no persiste al recargar).
+- Los botones “Repetir” dentro del canvas son secundarios y pequeños en 360 px.
 
 ## Pruebas realizadas y cómo
-- `npm run build` y `npm run lint` en cada fase (OK; oxlint 1.94.0).
-- Compatibilidad de progreso: se sembraron ids antiguos en localStorage, recarga y menú
-  mostró “10 palabras descubiertas”; cocina, shooter, “¿Dónde va?” y Rush abrieron sin
-  excepciones.
-- Maleta individual (headless/CDP): pedido “One black tie and two gold ties”, arrastre de
-  tarjetas, acierto (+155), siguiente pedido con timer 13,4 s, fallo de vida, timeout de
-  vida y resultados (1/4, 25 %, repaso). Sin errores de consola.
-- Rush: primera tanda con los 4 juegos distintos; máximo 2 palabras nuevas por ronda y
-  todas dentro de la ronda; maleta “Three black scarves” completada con arrastre; sin
-  excepciones.
-- Móvil: capturas 360×640 y 390×844; sin scroll de página al arrastrar; canvas dentro del
-  viewport; menú con scroll interno cuando hace falta.
+- `npm run build` y `npm run lint` (oxlint 1.94.0) tras cada fase/ampliación: OK.
+- Compatibilidad de progreso: ids antiguos sembrados en localStorage; menú mostró 10
+  palabras descubiertas; cocina, shooter, “¿Dónde va?” y Rush abrieron sin excepciones.
+- Maleta individual (headless/CDP): “One black tie and two gold ties” ganado (+155); timer
+  siguiente 13,4 s; fallo y timeout restaron vidas; resultados 1/4, 25 %. Captura revisada.
+- Rush con 4 juegos: primera tanda distinta; máximo 2 nuevas; maleta “Three black scarves”
+  ganada; sin excepciones.
+- Ordena el cuarto: “Put the fork under the bed.” ganado y 3 fallos → resultados; en Rush
+  “Put the camera in the bed.” ganado; tanda con Room incluida (5 juegos distintos).
+- Doctor exprés: “My head hurts.” ganado y 3 fallos → resultados; en Rush “My hand hurts.”
+  ganado; captura revisada.
+- ¡Haz esto!: los 7 gestos (tap, push, pull, swipe, hold, shake, spin) ganaron con ratón
+  emulado; 3 gestos incorrectos → resultados 7/10 (70 %); en Rush “shake” ganado; en
+  360×640 un tap táctil emulado ganó; canvas dentro del viewport y scroll 0. Captura
+  revisada.
+- Móvil: 360×640 y 390×844 para menú/maleta; canvas dentro del viewport, sin scroll de
+  página al arrastrar; menú con scroll interno. Capturas revisadas.
 
 ## Qué falló o no se pudo verificar
-- **Voz real y tacto real en celular: pendiente de que los pruebes tú.** En este equipo no
-  hay voces TTS y las pruebas táctiles son emuladas.
-- No se repitió una prueba automatizada exhaustiva de ganar/perder en cocina, shooter y
-  “¿Dónde va?” tras el cambio de paquetes; sí se abrieron y se probó el flujo Rush con
-  ellos. La lógica de esos juegos no se reescribió salvo filtros por paquete.
-- El texto del temporizador de maleta es pequeño en 360 px; la barra es visible.
-- Los botones secundarios de “Repetir” dentro del canvas son pequeños en móvil.
-- El pedido de maleta no incluye la variante “sin color” del ejemplo.
+- **Voz real y tacto real en celular: pendiente de que los pruebes tú.** Aquí no hay voces
+  TTS y el tacto es emulado.
+- No se hizo una prueba automatizada exhaustiva de ganar/perder en cocina, shooter y
+  “¿Dónde va?” tras el cambio de paquetes; sí se abrieron y se usaron en Rush. Su lógica
+  no se reescribió salvo filtros por paquete.
+- No se observó una tanda completa de 7 juegos distintos en una sola corrida de Rush; sí
+  tandas parciales sin repeticiones (4, 5 juegos) y la bolsa contiene los 7.
+- La ronda de Rush de “¡Haz esto!” a velocidad máxima (4 s) no se cronometró; los gestos
+  individuales se completaron con holgura (hold 0,85 s, shake/spin ~1 s).
+- La pista de gestos es por sesión; al recargar puede volver a mostrarse.
+- “Haz la maleta” no implementa la variante sin color del ejemplo.
+- Botones “Repetir” pequeños en móvil; el temporizador de maleta es pequeño en 360 px.
 
 ## Cómo probarlo paso a paso
 1. `export LD_LIBRARY_PATH=/tmp/nodelibs` (solo esta máquina).
-2. `npm run dev`; abrir `http://localhost:5173` (o IP de red en celular).
-3. Menú: Modo Rush arriba; “Mini juegos” con Cocina, Shooter, ¿Dónde va?, Haz la maleta.
-4. Haz la maleta: toca empezar, escucha/lee el pedido y arrastra las prendas correctas a
-   la maleta. La barra es el tiempo del vuelo; 3 vidas.
-5. Modo Rush: 4 juegos en rotación, 3 vidas, velocidad creciente; récord en el menú.
-6. Probar en 360×640 y 390×844 (modo dispositivo del navegador).
+2. `npm run dev`; abrir `http://localhost:5173` o la IP de red en el celular.
+3. Menú: Modo Rush grande; “Mini juegos” con los 7 juegos.
+4. Prueba cada minijuego; en “¡Haz esto!”: tap = tocar; push = arrastrar hacia arriba;
+   pull = hacia abajo; swipe = horizontal; hold = mantener ~1 s; shake = mover izquierda-
+   derecha varias veces; spin = girar el dedo en círculo.
+5. Modo Rush: 7 juegos en rotación, 3 vidas, velocidad creciente; récord en el menú.
+6. Revisar en 360×640 y 390×844 (modo dispositivo).
 
 ## 3 ideas para lo siguiente
-1. Añadir modo “sin color” y prendas de dos colores en maleta.
-2. Añadir selector de paquete temático para practicar solo ropa/colores/casa.
-3. Añadir una pantalla de progreso por paquete (vistas, aciertos, errores).
+1. Añadir modo “sin color” y prendas de dos colores en “Haz la maleta”.
+2. Selector de paquete temático (comida/ropa/casa/cuerpo/acciones) para practicar solo.
+3. Pantalla de progreso por paquete (vistas, aciertos, errores) y repaso espaciado.
 
-## Ampliación A/B/C
-### A. Ordena el cuarto — HECHO
-- Individual + Rush; `RoomScene`; paquete `home`; preposiciones in/on/under/next to.
-- Intro con leyenda de preposiciones; 3 vidas; resultados.
-- Rush: instrucción “¡Ordena!”, selector de objeto+cama, máximo 2 nuevas.
-- Probado: “Put the fork under the bed.” (acierto y 3 fallos → resultados) y en Rush
-  “Put the camera in the bed.” completado; rotación de 5 juegos distinta.
-- Simplificación: en Rush no se repite la leyenda de preposiciones (solo en individual).
-- Pendiente: voz/tacto real en celular.
-
-### B. Doctor exprés — HECHO
-- Paquete `body.json` (head, eye, ear, mouth, arm, hand, stomach, leg, knee, foot).
-- Individual + Rush; paciente dibujado con zonas táctiles sin solaparse.
-- “My {part} hurts.” en texto y voz; el jugador toca la parte.
-- Probado: “My head hurts.” (acierto y 3 fallos → resultados) y en Rush “My hand hurts.”
-  ganado; sin errores.
-- Pendiente: voz/tacto real en celular.
-
-### C. ¡Haz esto! — PENDIENTE
+## Commits locales (rama `feature/maleta`)
+- `686b171` Baseline
+- `7013f76` Fase 1: paquetes de vocabulario
+- `195e605` Fase 2: Haz la maleta individual
+- `9c0b794` Fase 3: Haz la maleta en Rush
+- `c343979` Fase 4: revisión móvil
+- `149baf0` Fase 5: pruebas/documentación
+- `e819c76` Ampliación A: Ordena el cuarto
+- `bd910ff` Ampliación B: Doctor exprés
+- (este commit) Ampliación C: ¡Haz esto! + informe final

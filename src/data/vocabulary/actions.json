@@ -1,0 +1,9 @@
+[
+  { "id": "tap", "english": "tap", "spanish": "tocar", "emoji": "👆" },
+  { "id": "push", "english": "push", "spanish": "empujar", "emoji": "⬆️" },
+  { "id": "pull", "english": "pull", "spanish": "jalar", "emoji": "⬇️" },
+  { "id": "swipe", "english": "swipe", "spanish": "deslizar", "emoji": "↔️" },
+  { "id": "hold", "english": "hold", "spanish": "sostener", "emoji": "✊" },
+  { "id": "shake", "english": "shake", "spanish": "sacudir", "emoji": "〽️" },
+  { "id": "spin", "english": "spin", "spanish": "girar", "emoji": "🌀" }
+]

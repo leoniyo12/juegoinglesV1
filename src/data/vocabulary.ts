@@ -1,3 +1,4 @@
+import actions from './vocabulary/actions.json'
 import animals from './vocabulary/animals.json'
 import body from './vocabulary/body.json'
 import clothing from './vocabulary/clothing.json'
@@ -22,6 +23,7 @@ export const vocabularyByPack = {
   colors: withPack(colors as RawWord[], 'colors'),
   nature: withPack(nature as RawWord[], 'nature'),
   body: withPack(body as RawWord[], 'body'),
+  actions: withPack(actions as RawWord[], 'actions'),
   legacy: withPack(legacy as RawWord[], 'legacy'),
 } satisfies Record<VocabularyPack, VocabWord[]>
 
@@ -33,6 +35,7 @@ export const vocabulary: VocabWord[] = [
   ...vocabularyByPack.colors,
   ...vocabularyByPack.nature,
   ...vocabularyByPack.body,
+  ...vocabularyByPack.actions,
   ...vocabularyByPack.legacy,
 ]
 
@@ -46,5 +49,6 @@ export const packLabels: Record<VocabularyPack, string> = {
   colors: 'colores',
   nature: 'naturaleza',
   body: 'cuerpo',
+  actions: 'acciones',
   legacy: 'otros',
 }

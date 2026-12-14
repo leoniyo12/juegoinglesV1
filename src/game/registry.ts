@@ -33,6 +33,11 @@ import {
   BODY_SCENE_KEY,
   BodyScene,
 } from './scenes/BodyScene'
+import {
+  ACTION_MINIGAME_ID,
+  ACTION_SCENE_KEY,
+  ActionScene,
+} from './scenes/ActionScene'
 import { bedWord, roomObjects } from './room/order'
 import type { RushMicroMeta } from './rush/types'
 import type { VocabWord } from '../types'
@@ -77,6 +82,10 @@ function selectRoomWords(): VocabWord[] {
 
 function selectBodyWords(): VocabWord[] {
   return selectRoundWords(vocabularyByPack.body, 1, 1)
+}
+
+function selectActionWords(): VocabWord[] {
+  return selectRoundWords(vocabularyByPack.actions, 1, 1)
 }
 
 export const MINIGAMES: MinigameMeta[] = [
@@ -150,6 +159,18 @@ export const MINIGAMES: MinigameMeta[] = [
     rush: {
       instruction: '¡Cura!',
       selectWords: selectBodyWords,
+    },
+  },
+  {
+    id: ACTION_MINIGAME_ID,
+    sceneKey: ACTION_SCENE_KEY,
+    title: '¡Haz esto!',
+    description: 'Escucha el verbo y haz el gesto sobre el objeto.',
+    emoji: '🎮',
+    sceneClass: ActionScene,
+    rush: {
+      instruction: '¡Muévete!',
+      selectWords: selectActionWords,
     },
   },
 ]
