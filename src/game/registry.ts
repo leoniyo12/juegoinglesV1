@@ -17,6 +17,11 @@ import {
   WHERE_SCENE_KEY,
   WhereScene,
 } from './scenes/WhereScene'
+import {
+  LUGGAGE_MINIGAME_ID,
+  LUGGAGE_SCENE_KEY,
+  LuggageScene,
+} from './scenes/LuggageScene'
 import type { RushMicroMeta } from './rush/types'
 import type { VocabWord } from '../types'
 
@@ -74,6 +79,14 @@ export const MINIGAMES: MinigameMeta[] = [
       instruction: '¡Clasifica!',
       selectWords: () => selectRoundWords(whereCandidates, 1),
     },
+  },
+  {
+    id: LUGGAGE_MINIGAME_ID,
+    sceneKey: LUGGAGE_SCENE_KEY,
+    title: 'Haz la maleta',
+    description: 'Escucha el pedido y arrastra la ropa a la maleta.',
+    emoji: '🧳',
+    sceneClass: LuggageScene,
   },
 ]
 
