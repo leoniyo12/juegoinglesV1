@@ -226,6 +226,12 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
   `deploy-pages` (permisos `pages: write` e `id-token: write`).
 - GitHub Pages quedó habilitado con origen “GitHub Actions” (`build_type: workflow`).
   Cada push a las ramas indicadas vuelve a desplegar la carpeta `dist`.
+- El entorno `github-pages` solo permitía desplegar desde `main` por defecto; se añadió
+  `feature/maleta` a sus políticas de rama (además de `main`). Si se despliega desde otra
+  rama, hay que añadirla en Settings → Environments → github-pages.
+- Verificación en vivo: https://leoniyo12.github.io/juegoinglesV1/ carga el menú con los 7
+  juegos y el botón “Reiniciar progreso”; al entrar a Cocina apareció el mini vocabulario y
+  se marcaron las 8 palabras iniciales, sin errores de consola.
 - El sitio es estático: cada visitante guarda su progreso/récord/vocabulario en el
   `localStorage` de su propio navegador; el botón “Reiniciar progreso” sirve para dejar
   limpio un dispositivo antes de que lo pruebe otra persona.
@@ -249,4 +255,5 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
 - `daac43e` Ampliación C: ¡Haz esto! + informe final
 - `b7939bc` Vocabulario inicial, botón “?”, correcciones y Rush sin mini vocabulario
 - `d0a71f8` Botón “Reiniciar progreso” y ajustes del menú
-- (este commit) Despliegue en GitHub Pages (workflow + base de build)
+- `95c3d5a` Despliegue en GitHub Pages (workflow + base de build)
+- (este commit) Nota de políticas de rama de GitHub Pages en el informe
