@@ -108,6 +108,9 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
    Tras 2 aciertos verás “Palabras nuevas”. Pulsa “?” durante una ronda para abrir el
    vocabulario y ver que el tiempo se detiene. Falla a propósito para ver la corrección con
    traducción. En Rush solo deben aparecer las palabras nuevas (máx. 2) antes de cada ronda.
+8. Para probar con otra persona: en el menú, abajo, “♻️ Reiniciar progreso” → “Sí,
+   reiniciar”; la página se recarga con 0 palabras, sin récord y con el mini vocabulario
+   inicial disponible otra vez.
 
 ## Tanda de vocabulario, “?” y correcciones
 ### Qué se añadió
@@ -195,6 +198,24 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
 - El “?” durante transiciones/presentación de Rush no abre nada (no hay microjuego activo).
 - El “?” muestra palabras conocidas, no el paquete completo.
 
+## Botón “Reiniciar progreso” (para probar con otras personas)
+- En el pie del menú hay un botón **♻️ Reiniciar progreso** que abre un diálogo de
+  confirmación (“Cancelar” / “Sí, reiniciar”).
+- Al confirmar borra `juegoingles:progress`, `juegoingles:seen-words`,
+  `juegoingles:rush-record` y todos los flags `juegoingles:vocab:*` (para que el mini
+  vocabulario vuelva a mostrarse en cada juego), y recarga la página. Conserva
+  `juegoingles:kitchen-input-mode` (es una preferencia, no progreso).
+- El modal se renderiza con `createPortal` en `document.body`: la prueba en 360 px detectó
+  que un `position: fixed` dentro de `.screen` (con animación/scroll) quedaba desplazado;
+  con el portal queda centrado en el viewport.
+- También se actualizó la descripción de la tarjeta de Rush a “Los 7 minijuegos
+  encadenados. 3 vidas y velocidad creciente.”.
+- Prueba: con 3 palabras, récord de Rush y flags sembrados, “Cancelar” conserva todo;
+  “Sí, reiniciar” deja solo `juegoingles:kitchen-input-mode`, el menú muestra 0 palabras y
+  “Sin récord todavía”, y al entrar de nuevo a Cocina vuelve a aparecer el mini vocabulario
+  (flag `juegoingles:vocab:kitchen` = 1, 8 palabras iniciales). Modal comprobado en 360×640
+  centrado y dentro del viewport. Sin excepciones; build/lint OK.
+
 ## 3 ideas para lo siguiente
 1. Añadir modo “sin color” y prendas de dos colores en “Haz la maleta”.
 2. Selector de paquete temático (comida/ropa/casa/cuerpo/acciones) para practicar solo.
@@ -210,4 +231,5 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
 - `e819c76` Ampliación A: Ordena el cuarto
 - `bd910ff` Ampliación B: Doctor exprés
 - `daac43e` Ampliación C: ¡Haz esto! + informe final
-- (este commit) Vocabulario inicial, botón “?”, correcciones y Rush sin mini vocabulario
+- `b7939bc` Vocabulario inicial, botón “?”, correcciones y Rush sin mini vocabulario
+- (este commit) Botón “Reiniciar progreso” y ajustes del menú

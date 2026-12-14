@@ -43,6 +43,17 @@ export function getRushRecord(): RushRecord | null {
   }
 }
 
+export function clearRushRecord(): void {
+  if (typeof localStorage === 'undefined') {
+    return
+  }
+  try {
+    localStorage.removeItem(RECORD_KEY)
+  } catch {
+    return
+  }
+}
+
 export function saveRushRecord(
   score: number,
   wins: number,

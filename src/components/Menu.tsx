@@ -1,7 +1,10 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getSeenWords } from '../game/progress'
 import { MENU_MINIGAMES } from '../game/registry'
 import { RUSH_MODE } from '../game/rush/mode'
 import { getRushRecord } from '../game/rush/record'
+import { resetAllProgress } from '../game/reset'
 import { sfx, unlockSfx } from '../game/sfx'
 import { unlockSpeech } from '../game/speech'
 import type { MinigameMeta } from '../game/registry'
@@ -11,8 +14,15 @@ interface MenuProps {
 }
 
 export function Menu({ onStart }: MenuProps) {
+  const [confirmReset, setConfirmReset] = useState(false)
   const discovered = getSeenWords().length
   const record = getRushRecord()
+
+  const handleConfirmReset = () => {
+    sfx.click()
+    resetAllProgress()
+    window.location.reload()
+  }
 
   const handleRush = () => {
     unlockSpeech()
@@ -42,8 +52,7 @@ export function Menu({ onStart }: MenuProps) {
             <span className="rush-card-badge">NUEVO</span>
           </span>
           <span className="rush-card-desc">
-            Cocina, shooter y ¿Dónde va? encadenados. 3 vidas y velocidad
-            creciente.
+            Los 7 minijuegos encadenados. 3 vidas y velocidad creciente.
           </span>
           <span className="rush-card-record">
             {record
@@ -83,8 +92,65 @@ export function Menu({ onStart }: MenuProps) {
       </section>
 
       <footer className="menu-footer">
-        <span aria-hidden="true">📚</span> {discovered} palabras descubiertas
+        <div className="menu-progress">
+          <span aria-hidden="true">📚</span> {discovered} palabras descubiertas
+        </div>
+        <button
+          type="button"
+          className="reset-progress-button"
+          onClick={() => {
+            sfx.click()
+            setConfirmReset(true)
+          }}
+        >
+          <span aria-hidden="true">♻️</span> Reiniciar progreso
+        </button>
       </footer>
+
+      {confirmReset &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+          role="presentation"
+          onClick={() => setConfirmReset(false)}
+        >
+          <div
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="reset-title" className="modal-title">
+              ¿Reiniciar todo el progreso?
+            </h2>
+            <p className="modal-text">
+              Se borrarán las palabras vistas, el récord de Rush y el
+              vocabulario inicial. No se puede deshacer.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="button ghost"
+                onClick={() => {
+                  sfx.click()
+                  setConfirmReset(false)
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="button danger"
+                onClick={handleConfirmReset}
+              >
+                Sí, reiniciar
+              </button>
+            </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

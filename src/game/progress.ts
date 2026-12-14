@@ -112,6 +112,19 @@ function ensureRecord(id: string): WordStats {
   return created
 }
 
+export function clearProgress(): void {
+  state.words = {}
+  if (typeof localStorage === 'undefined') {
+    return
+  }
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(LEGACY_KEY)
+  } catch {
+    return
+  }
+}
+
 export function markWordSeen(id: string): void {
   if (state.words[id]) {
     return
