@@ -1,8 +1,12 @@
+export type WordCategory = 'animals' | 'home' | 'nature'
+
 export interface VocabWord {
   id: string
   english: string
   spanish: string
   emoji: string
+  category?: WordCategory
+  countable?: boolean
 }
 
 export interface WordStats {
@@ -23,4 +27,6 @@ export interface GameResult {
   message?: string
   durationMs?: number
   review?: ReviewWord[]
+  bestScore?: number
+  newRecord?: boolean
 }

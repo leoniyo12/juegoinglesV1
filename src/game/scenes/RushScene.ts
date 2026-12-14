@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser'
+import { vocabulary } from '../../data/vocabulary'
 import { GameEvent, gameEvents } from '../events'
-import { MINIGAMES } from '../registry'
+import { RUSH_MICROGAMES } from '../registry'
 import { hasSeenWord, markWordSeen } from '../progress'
-import { buildRushWordPool } from '../rush/pool'
 import { RushManager } from '../rush/RushManager'
+import { saveRushRecord } from '../rush/record'
 import { sfx } from '../sfx'
 import { stopSpeaking } from '../speech'
 import type { MinigameMeta } from '../registry'
@@ -24,14 +25,17 @@ const EMOJI_FONT =
   '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
 const TRANSITION_MS = 430
 
-const RUSH_MICROGAMES = MINIGAMES.filter((meta) => Boolean(meta.rush))
+interface MicroSelection {
+  meta: MinigameMeta
+  words: VocabWord[]
+}
 
 export class RushScene extends Phaser.Scene {
   private manager!: RushManager
-  private pool: VocabWord[] = []
   private currentMicro: MinigameMeta | null = null
   private currentInput: RushMicroInput | null = null
   private lastMicroKey = ''
+  private bag: MinigameMeta[] = []
   private resolved = false
   private clockStarted = false
   private roundDeadline = 0
@@ -54,12 +58,12 @@ export class RushScene extends Phaser.Scene {
   }
 
   create() {
-    this.pool = buildRushWordPool()
-    this.manager = new RushManager(this.pool)
+    this.manager = new RushManager()
 
     this.currentMicro = null
     this.currentInput = null
     this.lastMicroKey = ''
+    this.bag = []
     this.resolved = false
     this.clockStarted = false
     this.roundDeadline = 0
@@ -78,12 +82,6 @@ export class RushScene extends Phaser.Scene {
     gameEvents.on(GameEvent.MicroResult, this.onMicroResult, this)
     this.events.once('shutdown', this.cleanup, this)
 
-    const unseen = this.pool.filter((word) => !hasSeenWord(word.id))
-    if (unseen.length > 0) {
-      this.showPresentation(unseen)
-      return
-    }
-
     this.beginRush()
   }
 
@@ -94,7 +92,9 @@ export class RushScene extends Phaser.Scene {
 
     const remaining = Math.max(0, this.roundDeadline - time)
     const ratio =
-      this.roundDuration > 0 ? Phaser.Math.Clamp(remaining / this.roundDuration, 0, 1) : 0
+      this.roundDuration > 0
+        ? Phaser.Math.Clamp(remaining / this.roundDuration, 0, 1)
+        : 0
 
     this.timerFill.scaleX = ratio
     this.timerFill.setFillStyle(
@@ -140,10 +140,60 @@ export class RushScene extends Phaser.Scene {
       return
     }
 
-    const meta = this.chooseMicro()
-    const input = this.manager.prepareRound()
+    const selection = this.pickMicroWithWords()
+    if (!selection) {
+      this.finishRush()
+      return
+    }
 
-    this.currentMicro = meta
+    const unseen = selection.words.filter((word) => !hasSeenWord(word.id))
+    const start = () => this.prepareAndLaunch(selection)
+
+    if (unseen.length > 0) {
+      this.showPresentation(unseen, start)
+      return
+    }
+
+    start()
+  }
+
+  private pickMicroWithWords(): MicroSelection | null {
+    for (let attempt = 0; attempt < RUSH_MICROGAMES.length; attempt += 1) {
+      const meta = this.chooseMicro()
+      const words = meta.rush ? meta.rush.selectWords(vocabulary) : []
+      if (words.length > 0) {
+        return { meta, words }
+      }
+    }
+    return null
+  }
+
+  private chooseMicro(): MinigameMeta {
+    if (this.bag.length === 0) {
+      this.bag = Phaser.Utils.Array.Shuffle([...RUSH_MICROGAMES])
+      if (this.bag.length > 1 && this.bag[0].sceneKey === this.lastMicroKey) {
+        const swapIndex = 1 + Math.floor(Math.random() * (this.bag.length - 1))
+        const first = this.bag[0]
+        this.bag[0] = this.bag[swapIndex]
+        this.bag[swapIndex] = first
+      }
+    }
+
+    const meta = this.bag.shift()
+    if (!meta) {
+      return RUSH_MICROGAMES[0]
+    }
+    this.lastMicroKey = meta.sceneKey
+    return meta
+  }
+
+  private prepareAndLaunch(selection: MicroSelection) {
+    if (this.ended) {
+      return
+    }
+
+    const input = this.manager.prepareRound(selection.words)
+    this.currentMicro = selection.meta
     this.currentInput = input
     this.resolved = false
     this.clockStarted = false
@@ -154,8 +204,8 @@ export class RushScene extends Phaser.Scene {
     this.updateHud()
 
     this.showTransition(
-      meta.rush?.instruction ?? '¡Ya!',
-      () => this.launchRound(meta, input),
+      selection.meta.rush?.instruction ?? '¡Ya!',
+      () => this.launchRound(selection.meta, input),
     )
   }
 
@@ -241,16 +291,6 @@ export class RushScene extends Phaser.Scene {
     this.roundTimer = null
   }
 
-  private chooseMicro(): MinigameMeta {
-    const options = RUSH_MICROGAMES.filter(
-      (meta) => meta.sceneKey !== this.lastMicroKey,
-    )
-    const source = options.length > 0 ? options : RUSH_MICROGAMES
-    const meta = source[Math.floor(Math.random() * source.length)]
-    this.lastMicroKey = meta.sceneKey
-    return meta
-  }
-
   private finishRush() {
     if (this.ended) {
       return
@@ -271,14 +311,23 @@ export class RushScene extends Phaser.Scene {
     this.cameras.main.shake(320, 0.011)
     this.heartsText.setText('🖤🖤🖤')
 
+    const total = this.manager.wins + this.manager.losses
+    const { record, isNewRecord } = saveRushRecord(
+      this.manager.score,
+      this.manager.wins,
+      total,
+    )
+
     const result: GameResult = {
       minigameId: RUSH_MINIGAME_ID,
       score: this.manager.score,
       correct: this.manager.wins,
-      total: this.manager.wins + this.manager.losses,
+      total,
       durationMs: Math.round(this.time.now - this.startedAt),
       message: this.buildFinalMessage(),
       review: this.manager.getReviewWords(),
+      bestScore: record.score,
+      newRecord: isNewRecord,
     }
 
     this.time.delayedCall(800, () => {
@@ -415,7 +464,7 @@ export class RushScene extends Phaser.Scene {
     })
   }
 
-  private showPresentation(words: VocabWord[]) {
+  private showPresentation(words: VocabWord[], onStart: () => void) {
     const overlay = this.add.container(0, 0).setDepth(600)
     const bg = this.add
       .rectangle(270, HEIGHT / 2, WIDTH, HEIGHT, 0x070b14, 0.97)
@@ -432,7 +481,7 @@ export class RushScene extends Phaser.Scene {
       .setOrigin(0.5)
 
     const subtitle = this.add
-      .text(270, 255, 'Sin prisa. Memorízalas antes de empezar.', {
+      .text(270, 255, 'Van a aparecer en esta ronda. Sin prisa.', {
         fontFamily: FONT,
         fontSize: '20px',
         color: '#cbd5e1',
@@ -443,9 +492,9 @@ export class RushScene extends Phaser.Scene {
 
     overlay.add([bg, title, subtitle])
 
-    const startY = 330
-    const chipHeight = 72
-    const gap = 10
+    const startY = 340
+    const chipHeight = 78
+    const gap = 12
 
     words.forEach((word, index) => {
       const y = startY + index * (chipHeight + gap)
@@ -455,15 +504,18 @@ export class RushScene extends Phaser.Scene {
         .text(85, y, word.emoji, { fontFamily: EMOJI_FONT, fontSize: '38px' })
         .setOrigin(0.5)
       const english = this.add
-        .text(130, y - 10, word.english, {
+        .text(130, y - 12, word.english, {
           fontFamily: FONT,
           fontSize: '24px',
           fontStyle: 'bold',
           color: '#e6edf7',
         })
         .setOrigin(0, 0.5)
+      const detail = word.category
+        ? `${word.spanish} · ${word.category}`
+        : word.spanish
       const spanish = this.add
-        .text(130, y + 16, word.spanish, {
+        .text(130, y + 16, detail, {
           fontFamily: FONT,
           fontSize: '16px',
           color: '#94a3b8',
@@ -474,7 +526,7 @@ export class RushScene extends Phaser.Scene {
 
     const buttonBg = this.add.rectangle(270, 760, 340, 74, 0x6366f1)
     const buttonText = this.add
-      .text(270, 760, '⚡ ¡Empezar Rush!', {
+      .text(270, 760, '⚡ ¡Entendido!', {
         fontFamily: FONT,
         fontSize: '24px',
         fontStyle: 'bold',
@@ -492,7 +544,7 @@ export class RushScene extends Phaser.Scene {
       words.forEach((word) => markWordSeen(word.id))
       this.presentationOverlay?.destroy(true)
       this.presentationOverlay = null
-      this.beginRush()
+      onStart()
     }
 
     bg.once('pointerup', start)

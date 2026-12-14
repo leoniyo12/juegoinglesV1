@@ -1,4 +1,7 @@
 import * as Phaser from 'phaser'
+import { vocabulary } from '../data/vocabulary'
+import { kitchenIngredients } from './kitchen/order'
+import { selectRoundWords } from './rush/pool'
 import {
   KITCHEN_MINIGAME_ID,
   KITCHEN_SCENE_KEY,
@@ -9,7 +12,13 @@ import {
   SHOOTER_SCENE_KEY,
   ShooterScene,
 } from './scenes/ShooterScene'
+import {
+  WHERE_MINIGAME_ID,
+  WHERE_SCENE_KEY,
+  WhereScene,
+} from './scenes/WhereScene'
 import type { RushMicroMeta } from './rush/types'
+import type { VocabWord } from '../types'
 
 export interface MinigameMeta {
   id: string
@@ -19,7 +28,14 @@ export interface MinigameMeta {
   emoji: string
   sceneClass: typeof Phaser.Scene
   rush?: RushMicroMeta
+  rushOnly?: boolean
 }
+
+const kitchenIds = new Set(kitchenIngredients.map((word) => word.id))
+
+const whereCandidates: VocabWord[] = vocabulary.filter(
+  (word) => Boolean(word.category) && !kitchenIds.has(word.id),
+)
 
 export const MINIGAMES: MinigameMeta[] = [
   {
@@ -29,7 +45,10 @@ export const MINIGAMES: MinigameMeta[] = [
     description: 'Escucha el pedido en inglés y arrastra los ingredientes al plato.',
     emoji: '🍳',
     sceneClass: KitchenScene,
-    rush: { instruction: '¡Cocina!' },
+    rush: {
+      instruction: '¡Cocina!',
+      selectWords: () => selectRoundWords(kitchenIngredients, 4),
+    },
   },
   {
     id: SHOOTER_MINIGAME_ID,
@@ -38,6 +57,25 @@ export const MINIGAMES: MinigameMeta[] = [
     description: 'Escucha la palabra y toca el emoji correcto. Combos y velocidad creciente.',
     emoji: '🎯',
     sceneClass: ShooterScene,
-    rush: { instruction: '¡Dispara!' },
+    rush: {
+      instruction: '¡Dispara!',
+      selectWords: () => selectRoundWords(kitchenIngredients, 4),
+    },
+  },
+  {
+    id: WHERE_MINIGAME_ID,
+    sceneKey: WHERE_SCENE_KEY,
+    title: '¿Dónde va?',
+    description: 'Arrastra el emoji a animals, home o nature.',
+    emoji: '🧭',
+    sceneClass: WhereScene,
+    rush: {
+      instruction: '¡Clasifica!',
+      selectWords: () => selectRoundWords(whereCandidates, 1),
+    },
   },
 ]
+
+export const MENU_MINIGAMES = MINIGAMES.filter((game) => !game.rushOnly)
+
+export const RUSH_MICROGAMES = MINIGAMES.filter((game) => Boolean(game.rush))

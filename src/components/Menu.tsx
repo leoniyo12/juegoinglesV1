@@ -1,6 +1,7 @@
 import { getSeenWords } from '../game/progress'
-import { MINIGAMES } from '../game/registry'
+import { MENU_MINIGAMES } from '../game/registry'
 import { RUSH_MODE } from '../game/rush/mode'
+import { getRushRecord } from '../game/rush/record'
 import { sfx, unlockSfx } from '../game/sfx'
 import { unlockSpeech } from '../game/speech'
 import type { MinigameMeta } from '../game/registry'
@@ -11,6 +12,7 @@ interface MenuProps {
 
 export function Menu({ onStart }: MenuProps) {
   const discovered = getSeenWords().length
+  const record = getRushRecord()
 
   const handleRush = () => {
     unlockSpeech()
@@ -40,7 +42,13 @@ export function Menu({ onStart }: MenuProps) {
             <span className="rush-card-badge">NUEVO</span>
           </span>
           <span className="rush-card-desc">
-            Cocina y shooter encadenados. 3 vidas y velocidad creciente.
+            Cocina, shooter y ¿Dónde va? encadenados. 3 vidas y velocidad
+            creciente.
+          </span>
+          <span className="rush-card-record">
+            {record
+              ? `🏆 Récord: ${record.score} pts · ${record.wins} rondas`
+              : '🏆 Sin récord todavía'}
           </span>
         </span>
         <span className="rush-card-arrow" aria-hidden="true">
@@ -49,7 +57,8 @@ export function Menu({ onStart }: MenuProps) {
       </button>
 
       <section className="game-list" aria-label="Minijuegos">
-        {MINIGAMES.map((minigame) => (
+        <h2 className="menu-section-title">Mini juegos</h2>
+        {MENU_MINIGAMES.map((minigame) => (
           <button
             key={minigame.id}
             type="button"

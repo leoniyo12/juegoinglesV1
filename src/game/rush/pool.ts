@@ -1,8 +1,7 @@
-import { kitchenIngredients } from '../kitchen/order'
-import { getSeenWords, hasSeenWord } from '../progress'
+import { hasSeenWord, pickWeightedMany } from '../progress'
 import type { VocabWord } from '../../types'
 
-const MIN_RUSH_WORDS = 4
+const MAX_NEW_WORDS = 2
 
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items]
@@ -15,17 +14,27 @@ function shuffle<T>(items: T[]): T[] {
   return copy
 }
 
-export function buildRushWordPool(): VocabWord[] {
-  const foodIds = new Set(kitchenIngredients.map((word) => word.id))
-  const seenFood = getSeenWords().filter((word) => foodIds.has(word.id))
-
-  if (seenFood.length >= MIN_RUSH_WORDS) {
-    return seenFood
+export function selectRoundWords(
+  candidates: VocabWord[],
+  desiredCount: number,
+): VocabWord[] {
+  if (desiredCount <= 0) {
+    return []
   }
 
-  const unseenFood = kitchenIngredients.filter(
-    (word) => !hasSeenWord(word.id),
-  )
-  const needed = MIN_RUSH_WORDS - seenFood.length
-  return [...seenFood, ...shuffle(unseenFood).slice(0, needed)]
+  const byId = new Map<string, VocabWord>()
+  candidates.forEach((word) => byId.set(word.id, word))
+  const unique = [...byId.values()]
+  const unseen = unique.filter((word) => !hasSeenWord(word.id))
+  const seen = unique.filter((word) => hasSeenWord(word.id))
+
+  const newCount = Math.min(MAX_NEW_WORDS, desiredCount, unseen.length)
+  const chosen = shuffle(unseen).slice(0, newCount)
+  const remaining = desiredCount - chosen.length
+
+  if (remaining > 0) {
+    chosen.push(...pickWeightedMany(seen, remaining))
+  }
+
+  return shuffle(chosen)
 }

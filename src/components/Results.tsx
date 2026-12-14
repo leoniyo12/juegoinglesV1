@@ -91,6 +91,19 @@ export function Results({
           </p>
         )}
 
+        {typeof result.bestScore === 'number' && (
+          <div
+            className={
+              result.newRecord ? 'rush-record is-new' : 'rush-record'
+            }
+          >
+            <span className="rush-record-label">
+              {result.newRecord ? '🏆 ¡Nuevo récord!' : '🏆 Récord del Rush'}
+            </span>
+            <span className="rush-record-value">{result.bestScore} pts</span>
+          </div>
+        )}
+
         {hasScore && review.length > 0 && (
           <div className="review">
             <h3 className="review-title">📚 Palabras a repasar</h3>

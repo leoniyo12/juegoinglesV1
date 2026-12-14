@@ -592,3 +592,48 @@
     transform: translateX(30%) rotate(360deg);
   }
 }
+
+.rush-card-record {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.rush-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 14px;
+}
+
+.rush-record.is-new {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.rush-record-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.rush-record.is-new .rush-record-value {
+  color: #86efac;
+}
+
+.menu-section-title {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

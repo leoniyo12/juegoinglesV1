@@ -19,18 +19,13 @@ export class RushManager {
   losses = 0
   speedLevel = 0
   speed = 1
-  private pool: VocabWord[]
   private sessionErrors = new Set<string>()
-
-  constructor(pool: VocabWord[]) {
-    this.pool = pool
-  }
 
   get isGameOver(): boolean {
     return this.lives <= 0
   }
 
-  prepareRound(): RushMicroInput {
+  prepareRound(words: VocabWord[]): RushMicroInput {
     this.round += 1
     this.speedLevel = Math.floor((this.round - 1) / 3)
     this.speed = Math.min(RUSH_MAX_SPEED, 1 + this.speedLevel * 0.2)
@@ -44,7 +39,7 @@ export class RushManager {
 
     return {
       mode: 'rush',
-      words: this.pool,
+      words,
       speed: this.speed,
       durationMs: Math.round(durationMs),
       round: this.round,

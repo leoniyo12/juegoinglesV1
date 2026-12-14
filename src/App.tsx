@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { GameScreen } from './components/GameScreen'
 import { Menu } from './components/Menu'
 import { Results } from './components/Results'
-import { MINIGAMES } from './game/registry'
+import { MENU_MINIGAMES } from './game/registry'
 import type { MinigameMeta } from './game/registry'
 import type { GameResult } from './types'
 import './App.css'
@@ -40,11 +40,11 @@ function App() {
   }, [])
 
   const currentIndex = minigame
-    ? MINIGAMES.findIndex((entry) => entry.id === minigame.id)
+    ? MENU_MINIGAMES.findIndex((entry) => entry.id === minigame.id)
     : -1
   const nextMinigame =
-    MINIGAMES.length > 0
-      ? MINIGAMES[(currentIndex + 1) % MINIGAMES.length]
+    MENU_MINIGAMES.length > 0
+      ? MENU_MINIGAMES[(currentIndex + 1) % MENU_MINIGAMES.length]
       : null
 
   const handleNext = useCallback(() => {

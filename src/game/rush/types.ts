@@ -21,4 +21,5 @@ export interface RushMicroResult {
 
 export interface RushMicroMeta {
   instruction: string
+  selectWords: (vocabulary: VocabWord[]) => VocabWord[]
 }

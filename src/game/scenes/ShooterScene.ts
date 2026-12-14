@@ -7,6 +7,7 @@ import {
   stopSpeaking,
   unlockSpeech,
 } from '../speech'
+import { kitchenIngredients } from '../kitchen/order'
 import {
   getReviewWordsFor,
   getSeenWords,
@@ -35,6 +36,7 @@ const MAX_LIVES = 3
 const MIN_WORDS = 4
 const MAX_WAVE = 4
 const LANES = [90, 210, 330, 450]
+const KITCHEN_IDS = new Set(kitchenIngredients.map((word) => word.id))
 
 const MISS_REACTIONS = [
   (word: string) => `¡${word} se escapó! El emoji ya está en otra ciudad. 🏃`,
@@ -100,7 +102,9 @@ export class ShooterScene extends Phaser.Scene {
   }
 
   create() {
-    this.pool = this.rush ? this.rush.words : getSeenWords()
+    this.pool = this.rush
+      ? this.rush.words
+      : getSeenWords().filter((word) => KITCHEN_IDS.has(word.id))
     this.enemies = []
     this.lives = MAX_LIVES
     this.score = 0
@@ -378,8 +382,8 @@ export class ShooterScene extends Phaser.Scene {
           : `🔒 Te faltan ${missing} palabras`
     const messageText =
       this.pool.length === 0
-        ? `Necesitas ${MIN_WORDS} palabras vistas para jugar. Descúbrelas en Cocina exprés.`
-        : `El shooter se desbloquea con ${MIN_WORDS} palabras vistas. Llevas ${this.pool.length} y te ${missing === 1 ? 'falta 1' : `faltan ${missing}`}. Sigue jugando a Cocina exprés.`
+        ? `Necesitas ${MIN_WORDS} palabras de cocina vistas para jugar. Descúbrelas en Cocina exprés.`
+        : `El shooter se desbloquea con ${MIN_WORDS} palabras de cocina vistas. Llevas ${this.pool.length} y te ${missing === 1 ? 'falta 1' : `faltan ${missing}`}. Sigue jugando a Cocina exprés.`
 
     const overlay = this.add.container(0, 0).setDepth(1000)
     const bg = this.add.rectangle(270, HEIGHT / 2, WIDTH, HEIGHT, 0x070b14, 0.97)

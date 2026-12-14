@@ -5,6 +5,7 @@ import type { VocabWord } from '../../types'
 const INGREDIENT_IDS = [
   'apple',
   'banana',
+  'bread',
   'egg',
   'tomato',
   'carrot',
@@ -54,7 +55,10 @@ function pluralize(word: string): string {
 
 function formatOrder(items: OrderItem[]): string {
   const parts = items.map(({ word, quantity }) => {
-    const noun = quantity === 1 ? word.english : pluralize(word.english)
+    const noun =
+      word.countable === false || quantity === 1
+        ? word.english
+        : pluralize(word.english)
     return `${numberWord(quantity)} ${noun}`
   })
 
@@ -72,14 +76,16 @@ export function buildOrder(round: number): KitchenOrder {
 
   const items: OrderItem[] = chosen.map((word) => {
     const maxQuantity = distinctCount === 2 ? 3 : 2
-    return { word, quantity: randomInt(1, maxQuantity) }
+    const quantity =
+      word.countable === false ? 1 : randomInt(1, maxQuantity)
+    return { word, quantity }
   })
 
   return { items, english: formatOrder(items) }
 }
 
 export function buildRushOrder(words: VocabWord[]): KitchenOrder {
-  const distinctCount = words.length >= 2 && Math.random() < 0.5 ? 2 : 1
+  const distinctCount = Math.min(2, words.length)
   const chosen = pickWeightedMany(words, distinctCount)
   const items: OrderItem[] = chosen.map((word) => ({ word, quantity: 1 }))
 
@@ -89,7 +95,11 @@ export function buildRushOrder(words: VocabWord[]): KitchenOrder {
 
   let remaining = 3 - items.length
   while (remaining > 0) {
-    const item = items[Math.floor(Math.random() * items.length)]
+    const candidates = items.filter((item) => item.word.countable !== false)
+    if (candidates.length === 0) {
+      break
+    }
+    const item = candidates[Math.floor(Math.random() * candidates.length)]
     item.quantity += 1
     remaining -= 1
   }
