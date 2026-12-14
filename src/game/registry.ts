@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser'
-import { vocabulary } from '../data/vocabulary'
+import { vocabulary, vocabularyByPack } from '../data/vocabulary'
 import { kitchenIngredients } from './kitchen/order'
+import { hasSeenWord } from './progress'
 import { selectRoundWords } from './rush/pool'
 import {
   KITCHEN_MINIGAME_ID,
@@ -42,6 +43,17 @@ const whereCandidates: VocabWord[] = vocabulary.filter(
     word.pack === 'home' ||
     word.pack === 'nature',
 )
+
+function selectLuggageWords(): VocabWord[] {
+  const clothing = selectRoundWords(vocabularyByPack.clothing, 2, 1)
+  const newClothing = clothing.filter((word) => !hasSeenWord(word.id)).length
+  const colors = selectRoundWords(
+    vocabularyByPack.colors,
+    2,
+    Math.max(0, 2 - newClothing),
+  )
+  return [...clothing, ...colors]
+}
 
 export const MINIGAMES: MinigameMeta[] = [
   {
@@ -87,6 +99,10 @@ export const MINIGAMES: MinigameMeta[] = [
     description: 'Escucha el pedido y arrastra la ropa a la maleta.',
     emoji: '🧳',
     sceneClass: LuggageScene,
+    rush: {
+      instruction: '¡Empaca!',
+      selectWords: selectLuggageWords,
+    },
   },
 ]
 

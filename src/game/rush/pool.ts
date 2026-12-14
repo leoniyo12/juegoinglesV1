@@ -17,6 +17,7 @@ function shuffle<T>(items: T[]): T[] {
 export function selectRoundWords(
   candidates: VocabWord[],
   desiredCount: number,
+  maxNew = MAX_NEW_WORDS,
 ): VocabWord[] {
   if (desiredCount <= 0) {
     return []
@@ -28,7 +29,7 @@ export function selectRoundWords(
   const unseen = unique.filter((word) => !hasSeenWord(word.id))
   const seen = unique.filter((word) => hasSeenWord(word.id))
 
-  const newCount = Math.min(MAX_NEW_WORDS, desiredCount, unseen.length)
+  const newCount = Math.min(maxNew, desiredCount, unseen.length)
   const chosen = shuffle(unseen).slice(0, newCount)
   const remaining = desiredCount - chosen.length
 
