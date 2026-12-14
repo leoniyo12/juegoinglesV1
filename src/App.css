@@ -488,10 +488,9 @@
 .rush-card {
   position: relative;
   overflow: hidden;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   width: 100%;
   padding: 20px 18px;
   color: #fff;
@@ -530,6 +529,7 @@
 
 .rush-card-emoji {
   position: relative;
+  flex: 0 0 auto;
   font-size: 44px;
   line-height: 1;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
@@ -537,6 +537,7 @@
 
 .rush-card-body {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -545,6 +546,7 @@
 
 .rush-card-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 24px;
@@ -570,6 +572,7 @@
 
 .rush-card-arrow {
   position: relative;
+  flex: 0 0 auto;
   font-size: 16px;
   color: rgba(255, 255, 255, 0.9);
 }
@@ -644,4 +647,8 @@
   height: 24px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 50%;
+}
+
+.menu-screen > * {
+  flex-shrink: 0;
 }

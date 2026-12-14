@@ -652,17 +652,17 @@ export class LuggageScene extends Phaser.Scene {
       .setDepth(100)
 
     this.add
-      .rectangle(30, 48, WIDTH - 60, 12, 0x0b1220)
+      .rectangle(30, 48, WIDTH - 60, 16, 0x0b1220)
       .setOrigin(0, 0.5)
       .setDepth(100)
     this.timerFill = this.add
-      .rectangle(30, 48, WIDTH - 60, 12, 0x34d399)
+      .rectangle(30, 48, WIDTH - 60, 16, 0x34d399)
       .setOrigin(0, 0.5)
       .setDepth(101)
     this.timerText = this.add
       .text(270, 48, '', {
         fontFamily: FONT,
-        fontSize: '13px',
+        fontSize: '16px',
         fontStyle: 'bold',
         color: '#0b1220',
       })
