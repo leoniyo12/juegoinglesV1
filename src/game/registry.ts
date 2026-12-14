@@ -23,6 +23,12 @@ import {
   LUGGAGE_SCENE_KEY,
   LuggageScene,
 } from './scenes/LuggageScene'
+import {
+  ROOM_MINIGAME_ID,
+  ROOM_SCENE_KEY,
+  RoomScene,
+} from './scenes/RoomScene'
+import { bedWord, roomObjects } from './room/order'
 import type { RushMicroMeta } from './rush/types'
 import type { VocabWord } from '../types'
 
@@ -53,6 +59,15 @@ function selectLuggageWords(): VocabWord[] {
     Math.max(0, 2 - newClothing),
   )
   return [...clothing, ...colors]
+}
+
+function selectRoomWords(): VocabWord[] {
+  const object = selectRoundWords(roomObjects, 1, 1)
+  const words = [...object]
+  if (!hasSeenWord(bedWord.id)) {
+    words.push(bedWord)
+  }
+  return words
 }
 
 export const MINIGAMES: MinigameMeta[] = [
@@ -102,6 +117,18 @@ export const MINIGAMES: MinigameMeta[] = [
     rush: {
       instruction: '¡Empaca!',
       selectWords: selectLuggageWords,
+    },
+  },
+  {
+    id: ROOM_MINIGAME_ID,
+    sceneKey: ROOM_SCENE_KEY,
+    title: 'Ordena el cuarto',
+    description: 'Escucha la preposición y coloca el objeto junto a la cama.',
+    emoji: '🛏️',
+    sceneClass: RoomScene,
+    rush: {
+      instruction: '¡Ordena!',
+      selectWords: selectRoomWords,
     },
   },
 ]

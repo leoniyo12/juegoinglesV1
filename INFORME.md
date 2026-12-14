@@ -74,4 +74,14 @@ Rama: `feature/maleta` (sin push ni merge). Commits locales por fase.
 3. Añadir una pantalla de progreso por paquete (vistas, aciertos, errores).
 
 ## Ampliación A/B/C
-Pendiente de implementar en este informe (se actualizará al terminar cada uno).
+### A. Ordena el cuarto — HECHO
+- Individual + Rush; `RoomScene`; paquete `home`; preposiciones in/on/under/next to.
+- Intro con leyenda de preposiciones; 3 vidas; resultados.
+- Rush: instrucción “¡Ordena!”, selector de objeto+cama, máximo 2 nuevas.
+- Probado: “Put the fork under the bed.” (acierto y 3 fallos → resultados) y en Rush
+  “Put the camera in the bed.” completado; rotación de 5 juegos distinta.
+- Simplificación: en Rush no se repite la leyenda de preposiciones (solo en individual).
+- Pendiente: voz/tacto real en celular.
+
+### B. Doctor exprés — PENDIENTE
+### C. ¡Haz esto! — PENDIENTE
