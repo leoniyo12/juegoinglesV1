@@ -16,7 +16,7 @@ import {
 } from '../speech'
 import { sfx } from '../sfx'
 import type { RushMicroInput } from '../rush/types'
-import type { GameResult, VocabWord, WordCategory } from '../../types'
+import type { GameResult, VocabWord, WherePack } from '../../types'
 
 export const WHERE_SCENE_KEY = 'WhereScene'
 export const WHERE_MINIGAME_ID = 'where'
@@ -37,14 +37,14 @@ const BUCKET_H = 100
 const SOLO_LIVES = 3
 
 interface Bucket {
-  id: WordCategory
+  id: WherePack
   container: Phaser.GameObjects.Container
   bg: Phaser.GameObjects.Rectangle
   bounds: Phaser.Geom.Rectangle
 }
 
 const CATEGORIES: {
-  id: WordCategory
+  id: WherePack
   label: string
   emoji: string
   x: number
@@ -121,7 +121,8 @@ export class WhereScene extends Phaser.Scene {
     this.buildInput()
 
     if (this.rush) {
-      if (!rushWord || !rushWord.category) {
+      const wherePacks = new Set(['animals', 'home', 'nature'])
+      if (!rushWord || !wherePacks.has(rushWord.pack)) {
         this.finishRush(false)
         return
       }
@@ -130,7 +131,12 @@ export class WhereScene extends Phaser.Scene {
       return
     }
 
-    this.soloPool = vocabulary.filter((entry) => Boolean(entry.category))
+    this.soloPool = vocabulary.filter(
+      (entry) =>
+        entry.pack === 'animals' ||
+        entry.pack === 'home' ||
+        entry.pack === 'nature',
+    )
     this.buildSoloHud()
     this.buildSoloIntro()
   }
@@ -330,7 +336,7 @@ export class WhereScene extends Phaser.Scene {
           return
         }
 
-        const correct = bucket.id === this.word?.category
+        const correct = bucket.id === this.word?.pack
         if (this.rush) {
           this.finishRush(correct)
         } else {
@@ -613,7 +619,7 @@ export class WhereScene extends Phaser.Scene {
       sfx.error()
       this.cameras.main.flash(160, 150, 20, 20)
       this.cameras.main.shake(180, 0.006)
-      this.showSoloToast(`Era ${word.category}`, '#b91c1c')
+      this.showSoloToast(`Era ${word.pack}`, '#b91c1c')
     }
 
     this.updateSoloHud()

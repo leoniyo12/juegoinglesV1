@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser'
-import { vocabulary } from '../../data/vocabulary'
+import { packLabels, vocabulary } from '../../data/vocabulary'
 import { GameEvent, gameEvents } from '../events'
 import { RUSH_MICROGAMES } from '../registry'
 import { hasSeenWord, markWordSeen } from '../progress'
@@ -500,9 +500,19 @@ export class RushScene extends Phaser.Scene {
       const y = startY + index * (chipHeight + gap)
       const chip = this.add.rectangle(270, y, 440, chipHeight, 0x16233b, 1)
       chip.setStrokeStyle(2, 0x3b4d6b)
-      const emoji = this.add
-        .text(85, y, word.emoji, { fontFamily: EMOJI_FONT, fontSize: '38px' })
-        .setOrigin(0.5)
+      const icon: Phaser.GameObjects.GameObject = word.color
+        ? this.add.circle(
+            85,
+            y,
+            16,
+            Number.parseInt(word.color.slice(1), 16),
+          )
+        : this.add
+            .text(85, y, word.emoji, {
+              fontFamily: EMOJI_FONT,
+              fontSize: '38px',
+            })
+            .setOrigin(0.5)
       const english = this.add
         .text(130, y - 12, word.english, {
           fontFamily: FONT,
@@ -511,9 +521,7 @@ export class RushScene extends Phaser.Scene {
           color: '#e6edf7',
         })
         .setOrigin(0, 0.5)
-      const detail = word.category
-        ? `${word.spanish} · ${word.category}`
-        : word.spanish
+      const detail = `${word.spanish} · ${packLabels[word.pack]}`
       const spanish = this.add
         .text(130, y + 16, detail, {
           fontFamily: FONT,
@@ -521,7 +529,7 @@ export class RushScene extends Phaser.Scene {
           color: '#94a3b8',
         })
         .setOrigin(0, 0.5)
-      overlay.add([chip, emoji, english, spanish])
+      overlay.add([chip, icon, english, spanish])
     })
 
     const buttonBg = this.add.rectangle(270, 760, 340, 74, 0x6366f1)

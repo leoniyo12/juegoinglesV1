@@ -1,0 +1,22 @@
+[
+  { "id": "apple", "english": "apple", "spanish": "manzana", "emoji": "🍎" },
+  { "id": "banana", "english": "banana", "spanish": "plátano", "emoji": "🍌" },
+  { "id": "bread", "english": "bread", "spanish": "pan", "emoji": "🍞", "countable": false },
+  { "id": "egg", "english": "egg", "spanish": "huevo", "emoji": "🥚" },
+  { "id": "tomato", "english": "tomato", "spanish": "tomate", "emoji": "🍅" },
+  { "id": "carrot", "english": "carrot", "spanish": "zanahoria", "emoji": "🥕" },
+  { "id": "potato", "english": "potato", "spanish": "papa", "emoji": "🥔" },
+  { "id": "strawberry", "english": "strawberry", "spanish": "fresa", "emoji": "🍓" },
+  { "id": "grape", "english": "grape", "spanish": "uva", "emoji": "🍇" },
+  { "id": "lemon", "english": "lemon", "spanish": "limón", "emoji": "🍋" },
+  { "id": "mushroom", "english": "mushroom", "spanish": "champiñón", "emoji": "🍄" },
+  { "id": "cookie", "english": "cookie", "spanish": "galleta", "emoji": "🍪" },
+  { "id": "onion", "english": "onion", "spanish": "cebolla", "emoji": "🧅" },
+  { "id": "pepper", "english": "pepper", "spanish": "pimiento", "emoji": "🫑" },
+  { "id": "milk", "english": "milk", "spanish": "leche", "emoji": "🥛", "countable": false },
+  { "id": "cheese", "english": "cheese", "spanish": "queso", "emoji": "🧀", "countable": false },
+  { "id": "rice", "english": "rice", "spanish": "arroz", "emoji": "🍚", "countable": false },
+  { "id": "chicken", "english": "chicken", "spanish": "pollo", "emoji": "🍗", "countable": false },
+  { "id": "orange", "english": "orange", "spanish": "naranja", "emoji": "🍊" },
+  { "id": "watermelon", "english": "watermelon", "spanish": "sandía", "emoji": "🍉" }
+]

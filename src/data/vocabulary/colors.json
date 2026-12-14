@@ -1,0 +1,18 @@
+[
+  { "id": "color-red", "english": "red", "spanish": "rojo", "emoji": "🔴", "color": "#ef4444" },
+  { "id": "color-blue", "english": "blue", "spanish": "azul", "emoji": "🔵", "color": "#3b82f6" },
+  { "id": "color-green", "english": "green", "spanish": "verde", "emoji": "🟢", "color": "#22c55e" },
+  { "id": "color-yellow", "english": "yellow", "spanish": "amarillo", "emoji": "🟡", "color": "#eab308" },
+  { "id": "color-orange", "english": "orange", "spanish": "naranja", "emoji": "🟠", "color": "#f97316" },
+  { "id": "color-purple", "english": "purple", "spanish": "morado", "emoji": "🟣", "color": "#a855f7" },
+  { "id": "color-pink", "english": "pink", "spanish": "rosa", "emoji": "🎨", "color": "#ec4899" },
+  { "id": "color-brown", "english": "brown", "spanish": "café", "emoji": "🟤", "color": "#92400e" },
+  { "id": "color-black", "english": "black", "spanish": "negro", "emoji": "⚫", "color": "#111827" },
+  { "id": "color-white", "english": "white", "spanish": "blanco", "emoji": "⚪", "color": "#f8fafc" },
+  { "id": "color-gray", "english": "gray", "spanish": "gris", "emoji": "🎨", "color": "#6b7280" },
+  { "id": "color-sky", "english": "sky blue", "spanish": "celeste", "emoji": "🎨", "color": "#38bdf8" },
+  { "id": "color-gold", "english": "gold", "spanish": "dorado", "emoji": "🎨", "color": "#d4af37" },
+  { "id": "color-silver", "english": "silver", "spanish": "plateado", "emoji": "🎨", "color": "#c0c0c0" },
+  { "id": "color-turquoise", "english": "turquoise", "spanish": "turquesa", "emoji": "🎨", "color": "#14b8a6" },
+  { "id": "color-lime", "english": "lime", "spanish": "lima", "emoji": "🎨", "color": "#84cc16" }
+]

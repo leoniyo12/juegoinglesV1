@@ -1,12 +1,23 @@
-export type WordCategory = 'animals' | 'home' | 'nature'
+export type VocabularyPack =
+  | 'food'
+  | 'animals'
+  | 'home'
+  | 'clothing'
+  | 'colors'
+  | 'nature'
+  | 'legacy'
+
+export type WherePack = 'animals' | 'home' | 'nature'
 
 export interface VocabWord {
   id: string
   english: string
   spanish: string
   emoji: string
-  category?: WordCategory
+  pack: VocabularyPack
   countable?: boolean
+  pair?: boolean
+  color?: string
 }
 
 export interface WordStats {

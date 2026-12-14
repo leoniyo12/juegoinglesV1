@@ -1,0 +1,18 @@
+[
+  { "id": "shirt", "english": "shirt", "spanish": "camisa", "emoji": "👕" },
+  { "id": "t-shirt", "english": "t-shirt", "spanish": "camiseta", "emoji": "👕" },
+  { "id": "hat", "english": "hat", "spanish": "sombrero", "emoji": "👒" },
+  { "id": "cap", "english": "cap", "spanish": "gorra", "emoji": "🧢" },
+  { "id": "pants", "english": "pants", "spanish": "pantalón", "emoji": "👖", "pair": true },
+  { "id": "dress", "english": "dress", "spanish": "vestido", "emoji": "👗" },
+  { "id": "skirt", "english": "skirt", "spanish": "falda", "emoji": "👗" },
+  { "id": "sock", "english": "sock", "spanish": "media", "emoji": "🧦", "pair": true },
+  { "id": "shoe", "english": "shoe", "spanish": "zapato", "emoji": "👟", "pair": true },
+  { "id": "jacket", "english": "jacket", "spanish": "chaqueta", "emoji": "🧥" },
+  { "id": "coat", "english": "coat", "spanish": "abrigo", "emoji": "🧥" },
+  { "id": "scarf", "english": "scarf", "spanish": "bufanda", "emoji": "🧣" },
+  { "id": "glove", "english": "glove", "spanish": "guante", "emoji": "🧤", "pair": true },
+  { "id": "belt", "english": "belt", "spanish": "cinturón", "emoji": "🩱" },
+  { "id": "tie", "english": "tie", "spanish": "corbata", "emoji": "👔" },
+  { "id": "sweater", "english": "sweater", "spanish": "suéter", "emoji": "🧶" }
+]

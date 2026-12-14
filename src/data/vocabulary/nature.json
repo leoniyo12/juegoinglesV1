@@ -1,0 +1,16 @@
+[
+  { "id": "tree", "english": "tree", "spanish": "árbol", "emoji": "🌳" },
+  { "id": "flower", "english": "flower", "spanish": "flor", "emoji": "🌸" },
+  { "id": "sun", "english": "sun", "spanish": "sol", "emoji": "☀️" },
+  { "id": "moon", "english": "moon", "spanish": "luna", "emoji": "🌙" },
+  { "id": "star", "english": "star", "spanish": "estrella", "emoji": "⭐" },
+  { "id": "water", "english": "water", "spanish": "agua", "emoji": "💧" },
+  { "id": "mountain", "english": "mountain", "spanish": "montaña", "emoji": "⛰️" },
+  { "id": "cloud", "english": "cloud", "spanish": "nube", "emoji": "☁️" },
+  { "id": "rain", "english": "rain", "spanish": "lluvia", "emoji": "🌧️" },
+  { "id": "snow", "english": "snow", "spanish": "nieve", "emoji": "❄️" },
+  { "id": "beach", "english": "beach", "spanish": "playa", "emoji": "🏖️" },
+  { "id": "fire", "english": "fire", "spanish": "fuego", "emoji": "🔥" },
+  { "id": "leaf", "english": "leaf", "spanish": "hoja", "emoji": "🍃" },
+  { "id": "rainbow", "english": "rainbow", "spanish": "arcoíris", "emoji": "🌈" }
+]

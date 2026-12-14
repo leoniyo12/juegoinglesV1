@@ -1,0 +1,22 @@
+[
+  { "id": "house", "english": "house", "spanish": "casa", "emoji": "🏠" },
+  { "id": "book", "english": "book", "spanish": "libro", "emoji": "📖" },
+  { "id": "chair", "english": "chair", "spanish": "silla", "emoji": "🪑" },
+  { "id": "camera", "english": "camera", "spanish": "cámara", "emoji": "📷" },
+  { "id": "bed", "english": "bed", "spanish": "cama", "emoji": "🛏️" },
+  { "id": "door", "english": "door", "spanish": "puerta", "emoji": "🚪" },
+  { "id": "window", "english": "window", "spanish": "ventana", "emoji": "🪟" },
+  { "id": "lamp", "english": "lamp", "spanish": "lámpara", "emoji": "💡" },
+  { "id": "sofa", "english": "sofa", "spanish": "sofá", "emoji": "🛋️" },
+  { "id": "toilet", "english": "toilet", "spanish": "inodoro", "emoji": "🚽" },
+  { "id": "bathtub", "english": "bathtub", "spanish": "bañera", "emoji": "🛁" },
+  { "id": "mirror", "english": "mirror", "spanish": "espejo", "emoji": "🪞" },
+  { "id": "clock", "english": "clock", "spanish": "reloj", "emoji": "⏰" },
+  { "id": "key", "english": "key", "spanish": "llave", "emoji": "🔑" },
+  { "id": "cup", "english": "cup", "spanish": "vaso", "emoji": "🥤" },
+  { "id": "plate", "english": "plate", "spanish": "plato", "emoji": "🍽️" },
+  { "id": "spoon", "english": "spoon", "spanish": "cuchara", "emoji": "🥄" },
+  { "id": "fork", "english": "fork", "spanish": "tenedor", "emoji": "🍴" },
+  { "id": "knife", "english": "knife", "spanish": "cuchillo", "emoji": "🔪" },
+  { "id": "soap", "english": "soap", "spanish": "jabón", "emoji": "🧼" }
+]

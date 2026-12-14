@@ -110,9 +110,17 @@ export function Results({
             <ul className="review-list">
               {review.map((word) => (
                 <li key={word.id} className="review-item">
-                  <span className="review-emoji" aria-hidden="true">
-                    {word.emoji}
-                  </span>
+                  {word.color ? (
+                    <span
+                      className="review-swatch"
+                      style={{ backgroundColor: word.color }}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span className="review-emoji" aria-hidden="true">
+                      {word.emoji}
+                    </span>
+                  )}
                   <span className="review-text">
                     <span className="review-english">{word.english}</span>
                     <span className="review-spanish">{word.spanish}</span>

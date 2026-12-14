@@ -1,23 +1,7 @@
-import { vocabulary } from '../../data/vocabulary'
+import { vocabularyByPack } from '../../data/vocabulary'
 import { pickWeightedMany } from '../progress'
 import type { VocabWord } from '../../types'
 
-const INGREDIENT_IDS = [
-  'apple',
-  'banana',
-  'bread',
-  'egg',
-  'tomato',
-  'carrot',
-  'potato',
-  'strawberry',
-  'grape',
-  'lemon',
-  'mushroom',
-  'cookie',
-  'onion',
-  'pepper',
-]
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four']
 
@@ -31,9 +15,7 @@ export interface KitchenOrder {
   english: string
 }
 
-export const kitchenIngredients: VocabWord[] = INGREDIENT_IDS.map((id) =>
-  vocabulary.find((word) => word.id === id),
-).filter((word): word is VocabWord => Boolean(word))
+export const kitchenIngredients: VocabWord[] = vocabularyByPack.food
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min
@@ -55,10 +37,10 @@ function pluralize(word: string): string {
 
 function formatOrder(items: OrderItem[]): string {
   const parts = items.map(({ word, quantity }) => {
-    const noun =
-      word.countable === false || quantity === 1
-        ? word.english
-        : pluralize(word.english)
+    if (word.countable === false) {
+      return word.english
+    }
+    const noun = quantity === 1 ? word.english : pluralize(word.english)
     return `${numberWord(quantity)} ${noun}`
   })
 

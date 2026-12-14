@@ -1,0 +1,22 @@
+[
+  { "id": "dog", "english": "dog", "spanish": "perro", "emoji": "🐶" },
+  { "id": "cat", "english": "cat", "spanish": "gato", "emoji": "🐱" },
+  { "id": "rabbit", "english": "rabbit", "spanish": "conejo", "emoji": "🐰" },
+  { "id": "fish", "english": "fish", "spanish": "pez", "emoji": "🐟" },
+  { "id": "bird", "english": "bird", "spanish": "pájaro", "emoji": "🐦" },
+  { "id": "horse", "english": "horse", "spanish": "caballo", "emoji": "🐴" },
+  { "id": "cow", "english": "cow", "spanish": "vaca", "emoji": "🐮" },
+  { "id": "pig", "english": "pig", "spanish": "cerdo", "emoji": "🐷" },
+  { "id": "sheep", "english": "sheep", "spanish": "oveja", "emoji": "🐑" },
+  { "id": "duck", "english": "duck", "spanish": "pato", "emoji": "🦆" },
+  { "id": "lion", "english": "lion", "spanish": "león", "emoji": "🦁" },
+  { "id": "tiger", "english": "tiger", "spanish": "tigre", "emoji": "🐯" },
+  { "id": "monkey", "english": "monkey", "spanish": "mono", "emoji": "🐵" },
+  { "id": "bear", "english": "bear", "spanish": "oso", "emoji": "🐻" },
+  { "id": "mouse", "english": "mouse", "spanish": "ratón", "emoji": "🐭" },
+  { "id": "frog", "english": "frog", "spanish": "rana", "emoji": "🐸" },
+  { "id": "snake", "english": "snake", "spanish": "serpiente", "emoji": "🐍" },
+  { "id": "elephant", "english": "elephant", "spanish": "elefante", "emoji": "🐘" },
+  { "id": "penguin", "english": "penguin", "spanish": "pingüino", "emoji": "🐧" },
+  { "id": "turtle", "english": "turtle", "spanish": "tortuga", "emoji": "🐢" }
+]

@@ -31,10 +31,11 @@ export interface MinigameMeta {
   rushOnly?: boolean
 }
 
-const kitchenIds = new Set(kitchenIngredients.map((word) => word.id))
-
 const whereCandidates: VocabWord[] = vocabulary.filter(
-  (word) => Boolean(word.category) && !kitchenIds.has(word.id),
+  (word) =>
+    word.pack === 'animals' ||
+    word.pack === 'home' ||
+    word.pack === 'nature',
 )
 
 export const MINIGAMES: MinigameMeta[] = [
