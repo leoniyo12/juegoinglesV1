@@ -216,6 +216,22 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
   (flag `juegoingles:vocab:kitchen` = 1, 8 palabras iniciales). Modal comprobado en 360×640
   centrado y dentro del viewport. Sin excepciones; build/lint OK.
 
+## Despliegue en GitHub Pages
+- URL pública: **https://leoniyo12.github.io/juegoinglesV1/**
+- `vite.config.ts`: `base: '/juegoinglesV1/'` solo al construir (`command === 'build'`);
+  en desarrollo se mantiene `/` (http://localhost:5173).
+- `.github/workflows/deploy-pages.yml`: se ejecuta al hacer push a `main` o
+  `feature/maleta` y manualmente (`workflow_dispatch`). Usa Node 22, `npm ci`,
+  `npm run build` y las acciones oficiales `configure-pages`, `upload-pages-artifact` y
+  `deploy-pages` (permisos `pages: write` e `id-token: write`).
+- GitHub Pages quedó habilitado con origen “GitHub Actions” (`build_type: workflow`).
+  Cada push a las ramas indicadas vuelve a desplegar la carpeta `dist`.
+- El sitio es estático: cada visitante guarda su progreso/récord/vocabulario en el
+  `localStorage` de su propio navegador; el botón “Reiniciar progreso” sirve para dejar
+  limpio un dispositivo antes de que lo pruebe otra persona.
+- Nota: `main` sigue en la versión anterior; el despliegue actual sale de
+  `feature/maleta`. Al mergear a `main`, el workflow desplegará automáticamente esa versión.
+
 ## 3 ideas para lo siguiente
 1. Añadir modo “sin color” y prendas de dos colores en “Haz la maleta”.
 2. Selector de paquete temático (comida/ropa/casa/cuerpo/acciones) para practicar solo.
@@ -232,4 +248,5 @@ botón “?”, correcciones y control en Rush) implementadas y commiteadas.
 - `bd910ff` Ampliación B: Doctor exprés
 - `daac43e` Ampliación C: ¡Haz esto! + informe final
 - `b7939bc` Vocabulario inicial, botón “?”, correcciones y Rush sin mini vocabulario
-- (este commit) Botón “Reiniciar progreso” y ajustes del menú
+- `d0a71f8` Botón “Reiniciar progreso” y ajustes del menú
+- (este commit) Despliegue en GitHub Pages (workflow + base de build)
