@@ -28,6 +28,11 @@ import {
   ROOM_SCENE_KEY,
   RoomScene,
 } from './scenes/RoomScene'
+import {
+  BODY_MINIGAME_ID,
+  BODY_SCENE_KEY,
+  BodyScene,
+} from './scenes/BodyScene'
 import { bedWord, roomObjects } from './room/order'
 import type { RushMicroMeta } from './rush/types'
 import type { VocabWord } from '../types'
@@ -68,6 +73,10 @@ function selectRoomWords(): VocabWord[] {
     words.push(bedWord)
   }
   return words
+}
+
+function selectBodyWords(): VocabWord[] {
+  return selectRoundWords(vocabularyByPack.body, 1, 1)
 }
 
 export const MINIGAMES: MinigameMeta[] = [
@@ -129,6 +138,18 @@ export const MINIGAMES: MinigameMeta[] = [
     rush: {
       instruction: '¡Ordena!',
       selectWords: selectRoomWords,
+    },
+  },
+  {
+    id: BODY_MINIGAME_ID,
+    sceneKey: BODY_SCENE_KEY,
+    title: 'Doctor exprés',
+    description: 'El paciente dice qué le duele. Toca esa parte del cuerpo.',
+    emoji: '🩺',
+    sceneClass: BodyScene,
+    rush: {
+      instruction: '¡Cura!',
+      selectWords: selectBodyWords,
     },
   },
 ]

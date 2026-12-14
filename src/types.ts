@@ -5,6 +5,7 @@ export type VocabularyPack =
   | 'clothing'
   | 'colors'
   | 'nature'
+  | 'body'
   | 'legacy'
 
 export type WherePack = 'animals' | 'home' | 'nature'

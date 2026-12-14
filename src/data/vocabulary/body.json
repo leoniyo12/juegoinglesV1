@@ -1,0 +1,12 @@
+[
+  { "id": "head", "english": "head", "spanish": "cabeza", "emoji": "🧑" },
+  { "id": "eye", "english": "eye", "spanish": "ojo", "emoji": "👁️" },
+  { "id": "ear", "english": "ear", "spanish": "oreja", "emoji": "👂" },
+  { "id": "mouth", "english": "mouth", "spanish": "boca", "emoji": "👄" },
+  { "id": "arm", "english": "arm", "spanish": "brazo", "emoji": "💪" },
+  { "id": "hand", "english": "hand", "spanish": "mano", "emoji": "✋" },
+  { "id": "stomach", "english": "stomach", "spanish": "estómago", "emoji": "🫃" },
+  { "id": "leg", "english": "leg", "spanish": "pierna", "emoji": "🦵" },
+  { "id": "knee", "english": "knee", "spanish": "rodilla", "emoji": "🦵" },
+  { "id": "foot", "english": "foot", "spanish": "pie", "emoji": "🦶" }
+]

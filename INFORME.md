@@ -83,5 +83,12 @@ Rama: `feature/maleta` (sin push ni merge). Commits locales por fase.
 - Simplificación: en Rush no se repite la leyenda de preposiciones (solo en individual).
 - Pendiente: voz/tacto real en celular.
 
-### B. Doctor exprés — PENDIENTE
+### B. Doctor exprés — HECHO
+- Paquete `body.json` (head, eye, ear, mouth, arm, hand, stomach, leg, knee, foot).
+- Individual + Rush; paciente dibujado con zonas táctiles sin solaparse.
+- “My {part} hurts.” en texto y voz; el jugador toca la parte.
+- Probado: “My head hurts.” (acierto y 3 fallos → resultados) y en Rush “My hand hurts.”
+  ganado; sin errores.
+- Pendiente: voz/tacto real en celular.
+
 ### C. ¡Haz esto! — PENDIENTE
